@@ -20,10 +20,11 @@ import com.calorietracker.app.domain.model.DailyNutritionSummary
 import com.calorietracker.app.domain.model.Meal
 import com.calorietracker.app.ui.components.DayDetailsDialog
 import com.calorietracker.app.ui.components.DeleteConfirmationDialog
-import com.calorietracker.app.ui.theme.BackgroundDark
-import com.calorietracker.app.ui.theme.PrimaryBlue
-import com.calorietracker.app.ui.theme.SurfaceDark
-import com.calorietracker.app.ui.theme.TextSecondary
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Paper
+import com.calorietracker.app.ui.theme.Signal
 
 @Composable
 fun LogHistoryScreen(
@@ -58,19 +59,14 @@ fun LogHistoryScreen(
   }
 
   LazyColumn(
-    modifier = Modifier.fillMaxSize().background(BackgroundDark).padding(16.dp),
+    modifier = Modifier.fillMaxSize().background(Paper).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp)
   ) {
     item {
-      Text(
-        text = "Meal Logs History",
-        color = Color.White,
-        fontSize = 24.sp,
-        fontWeight = FontWeight.Bold
-      )
+      Text(text = "Meal Logs History", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
       Text(
         text = "All recorded meals stored locally • Tap date for day summary",
-        color = TextSecondary,
+        color = InkSoft,
         fontSize = 13.sp
       )
     }
@@ -79,7 +75,7 @@ fun LogHistoryScreen(
       item {
         Text(
           text = "No history recorded yet.",
-          color = TextSecondary,
+          color = InkSoft,
           fontSize = 14.sp,
           modifier = Modifier.padding(top = 24.dp)
         )
@@ -87,8 +83,8 @@ fun LogHistoryScreen(
     } else {
       items(allMeals) { meal ->
         Card(
-          colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-          shape = RoundedCornerShape(14.dp),
+          colors = CardDefaults.cardColors(containerColor = Panel),
+          shape = RoundedCornerShape(6.dp),
           modifier = Modifier.fillMaxWidth()
         ) {
           Row(
@@ -100,7 +96,7 @@ fun LogHistoryScreen(
               Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                   text = meal.dateIso,
-                  color = PrimaryBlue,
+                  color = Signal,
                   fontSize = 12.sp,
                   fontWeight = FontWeight.Bold,
                   modifier =
@@ -109,11 +105,11 @@ fun LogHistoryScreen(
                     }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = meal.mealCategory, color = TextSecondary, fontSize = 12.sp)
+                Text(text = meal.mealCategory, color = InkSoft, fontSize = 12.sp)
               }
               Text(
                 text = meal.foodName,
-                color = Color.White,
+                color = Ink,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 2.dp)
@@ -121,7 +117,7 @@ fun LogHistoryScreen(
               Text(
                 text =
                   "${meal.portionDescription} • P: ${meal.proteinGrams}g, C: ${meal.carbsGrams}g, F: ${meal.fatGrams}g",
-                color = TextSecondary,
+                color = InkSoft,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 2.dp)
               )
@@ -130,7 +126,7 @@ fun LogHistoryScreen(
             Column(horizontalAlignment = Alignment.End) {
               Text(
                 text = "${meal.calories} kcal",
-                color = Color.White,
+                color = Ink,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
               )

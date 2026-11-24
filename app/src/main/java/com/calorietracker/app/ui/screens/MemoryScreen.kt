@@ -22,6 +22,13 @@ import androidx.compose.ui.unit.sp
 import com.calorietracker.app.data.local.MemoryCategory
 import com.calorietracker.app.data.local.MemoryEntity
 import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.theme.DataBlue
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Raised
+import com.calorietracker.app.ui.theme.Signal
+import com.calorietracker.app.ui.theme.Warn
 
 /** Lets the user see, add, edit and delete everything the dietitian remembers about them. */
 @Composable
@@ -39,20 +46,18 @@ fun MemoryScreen(
   Column(modifier = Modifier.fillMaxSize()) {
     Row(
       modifier =
-        Modifier.fillMaxWidth()
-          .background(SurfaceDark)
-          .padding(horizontal = 8.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(Panel).padding(horizontal = 8.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
       IconButton(onClick = onBack) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Ink)
       }
       Column(modifier = Modifier.weight(1f)) {
-        Text("What I remember", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text("Your dietitian uses this in every reply", color = TextSecondary, fontSize = 12.sp)
+        Text("What I remember", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Your dietitian uses this in every reply", color = InkSoft, fontSize = 12.sp)
       }
       IconButton(onClick = { showNew = true }) {
-        Icon(Icons.Default.Add, contentDescription = "Add memory", tint = PrimaryBlue)
+        Icon(Icons.Default.Add, contentDescription = "Add memory", tint = Signal)
       }
     }
 
@@ -60,7 +65,7 @@ fun MemoryScreen(
       Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
           "Nothing yet. Add things like your protein powder and scoop size, supplements, allergies, or habits, or just mention them in chat and I'll remember.",
-          color = TextSecondary
+          color = InkSoft
         )
       }
     } else {
@@ -69,7 +74,7 @@ fun MemoryScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
       ) {
         items(memories, key = { it.id }) { memory ->
-          Card(colors = CardDefaults.cardColors(containerColor = SurfaceCard)) {
+          Card(colors = CardDefaults.cardColors(containerColor = Raised)) {
             Row(
               modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
               verticalAlignment = Alignment.CenterVertically
@@ -77,17 +82,17 @@ fun MemoryScreen(
               Column(modifier = Modifier.weight(1f)) {
                 Text(
                   memory.category.uppercase(),
-                  color = AccentPurple,
+                  color = DataBlue,
                   fontSize = 11.sp,
                   fontWeight = FontWeight.Bold
                 )
-                Text(memory.content, color = TextPrimary, fontSize = 15.sp)
+                Text(memory.content, color = Ink, fontSize = 15.sp)
               }
               IconButton(onClick = { editing = memory }) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = TextSecondary)
+                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = InkSoft)
               }
               IconButton(onClick = { pendingDelete = memory }) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = AccentOrange)
+                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Warn)
               }
             }
           }
@@ -165,7 +170,7 @@ private fun MemoryEditDialog(
           placeholder = { Text("e.g. Protein powder: <brand>, 1 scoop = 33 g, after workouts") },
           minLines = 2,
           maxLines = 5,
-          shape = RoundedCornerShape(12.dp)
+          shape = RoundedCornerShape(6.dp)
         )
       }
     },

@@ -23,6 +23,14 @@ import com.calorietracker.app.domain.usecase.GoalPlanner
 import com.calorietracker.app.domain.usecase.GoalType
 import com.calorietracker.app.domain.usecase.PlanInput
 import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.theme.DataBlue
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Ok
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Raised
+import com.calorietracker.app.ui.theme.Signal
+import com.calorietracker.app.ui.theme.Warn
 
 private val DIET_TYPES =
   listOf("No restriction", "Vegetarian", "Eggetarian", "Vegan", "Pescatarian", "Jain")
@@ -74,21 +82,21 @@ fun ProfileDetailsCard(
   val canSave = valid && (!manual || (manualCal != null && manualPro != null))
 
   Card(
-    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-    shape = RoundedCornerShape(16.dp),
+    colors = CardDefaults.cardColors(containerColor = Raised),
+    shape = RoundedCornerShape(6.dp),
     modifier = Modifier.fillMaxWidth()
   ) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryBlue)
+        Icon(Icons.Default.Person, contentDescription = null, tint = Signal)
         Spacer(Modifier.width(8.dp))
         Column {
-          Text("About you", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+          Text("About you", color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
           Text(
             if (profile.profileConfigured)
               "Update these any time and your targets are recalculated."
             else "Fill this in once so your targets and your dietitian fit you.",
-            color = TextSecondary,
+            color = InkSoft,
             fontSize = 12.sp
           )
         }
@@ -160,7 +168,7 @@ fun ProfileDetailsCard(
           )
         }
       }
-      Text(activity.description, color = TextSecondary, fontSize = 12.sp)
+      Text(activity.description, color = InkSoft, fontSize = 12.sp)
 
       SectionLabel("Food")
       OutlinedTextField(
@@ -177,41 +185,36 @@ fun ProfileDetailsCard(
         }
       }
 
-      HorizontalDivider(color = SurfaceDark)
+      HorizontalDivider(color = Panel)
 
       if (plan != null) {
-        Text(
-          "Your daily targets",
-          color = Color.White,
-          fontWeight = FontWeight.Bold,
-          fontSize = 15.sp
-        )
+        Text("Your daily targets", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
           Stat(
             "Calories",
             "${if (manual && manualCal != null) manualCal else plan.targetCalories}",
             "kcal",
-            AccentEmerald
+            Ok
           )
           Stat(
             "Protein",
             "${if (manual && manualPro != null) manualPro.toInt() else plan.proteinGrams.toInt()}",
             "g",
-            PrimaryBlue
+            Signal
           )
-          Stat("Water", "${plan.waterLiters}", "L", AccentPurple)
+          Stat("Water", "${plan.waterLiters}", "L", DataBlue)
         }
         Text(
           "BMR ${plan.bmr} kcal · Maintenance ${plan.tdee} kcal" +
             (plan.weeksToGoal?.let { " · about $it weeks to goal" } ?: ""),
-          color = TextSecondary,
+          color = InkSoft,
           fontSize = 12.sp
         )
-        plan.warnings.forEach { Text("• $it", color = AccentOrange, fontSize = 12.sp) }
+        plan.warnings.forEach { Text("• $it", color = Warn, fontSize = 12.sp) }
       } else {
         Text(
           "Enter valid age, height and weights to see your targets.",
-          color = AccentOrange,
+          color = Warn,
           fontSize = 13.sp
         )
       }
@@ -219,7 +222,7 @@ fun ProfileDetailsCard(
       Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(checked = manual, onCheckedChange = { manual = it })
         Spacer(Modifier.width(8.dp))
-        Text("Set calories and protein myself", color = TextSecondary, fontSize = 13.sp)
+        Text("Set calories and protein myself", color = InkSoft, fontSize = 13.sp)
       }
       if (manual) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -269,14 +272,14 @@ fun ProfileDetailsCard(
         },
         enabled = canSave,
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+        colors = ButtonDefaults.buttonColors(containerColor = Signal)
       ) {
-        Text("Save & apply new targets", color = Color.White, fontWeight = FontWeight.Bold)
+        Text("Save & apply new targets", color = Ink, fontWeight = FontWeight.Bold)
       }
 
       if (weightHistory.isNotEmpty()) {
-        HorizontalDivider(color = SurfaceDark)
-        Text("Weight history", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        HorizontalDivider(color = Panel)
+        Text("Weight history", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         weightHistory.take(6).forEachIndexed { i, w ->
           val prev = weightHistory.getOrNull(i + 1)
           val delta = prev?.let { w.weightKg - it.weightKg }
@@ -284,11 +287,11 @@ fun ProfileDetailsCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
-            Text(w.dateIso, color = TextSecondary, fontSize = 13.sp)
+            Text(w.dateIso, color = InkSoft, fontSize = 13.sp)
             Text(
               "${"%.1f".format(w.weightKg)} kg" +
                 (delta?.let { " (${if (it > 0) "+" else ""}${"%.1f".format(it)})" } ?: ""),
-              color = Color.White,
+              color = Ink,
               fontSize = 13.sp
             )
           }
@@ -302,7 +305,7 @@ private fun trimZero(v: Float): String = if (v % 1f == 0f) v.toInt().toString() 
 
 @Composable
 private fun SectionLabel(text: String) {
-  Text(text, color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+  Text(text, color = InkSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
 }
 
 @Composable
@@ -337,8 +340,8 @@ private fun NumberField(
 @Composable
 private fun Stat(label: String, value: String, unit: String, color: Color) {
   Column {
-    Text(label, color = TextSecondary, fontSize = 12.sp)
+    Text(label, color = InkSoft, fontSize = 12.sp)
     Text(value, color = color, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-    Text(unit, color = TextSecondary, fontSize = 11.sp)
+    Text(unit, color = InkSoft, fontSize = 11.sp)
   }
 }

@@ -36,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
@@ -55,10 +54,12 @@ import com.calorietracker.app.ui.screens.HomeScreen
 import com.calorietracker.app.ui.screens.LogHistoryScreen
 import com.calorietracker.app.ui.screens.MemoryScreen
 import com.calorietracker.app.ui.screens.ProfileScreen
-import com.calorietracker.app.ui.theme.BackgroundDark
-import com.calorietracker.app.ui.theme.PrimaryBlue
-import com.calorietracker.app.ui.theme.SurfaceDark
-import com.calorietracker.app.ui.theme.TextSecondary
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.OnSignal
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Paper
+import com.calorietracker.app.ui.theme.Signal
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
@@ -102,7 +103,7 @@ fun AppRoot() {
     snackbarHost = { SnackbarHost(snackbarHostState) },
     bottomBar = { BottomBar(selected = selectedTab, onSelect = { selectedTab = it }) }
   ) { innerPadding ->
-    Box(modifier = Modifier.fillMaxSize().padding(innerPadding).background(BackgroundDark)) {
+    Box(modifier = Modifier.fillMaxSize().padding(innerPadding).background(Paper)) {
       when (Tab.entries[selectedTab]) {
         Tab.Today -> {
           val state by homeViewModel.uiState.collectAsStateWithLifecycle()
@@ -164,7 +165,7 @@ fun AppRoot() {
 
 @Composable
 private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
-  NavigationBar(containerColor = SurfaceDark, contentColor = PrimaryBlue) {
+  NavigationBar(containerColor = Panel, contentColor = Signal) {
     Tab.entries.forEach { tab ->
       NavigationBarItem(
         selected = selected == tab.ordinal,
@@ -173,11 +174,11 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
         label = { Text(tab.label) },
         colors =
           NavigationBarItemDefaults.colors(
-            selectedIconColor = Color.White,
-            selectedTextColor = Color.White,
-            indicatorColor = PrimaryBlue,
-            unselectedIconColor = TextSecondary,
-            unselectedTextColor = TextSecondary
+            selectedIconColor = OnSignal,
+            selectedTextColor = Ink,
+            indicatorColor = Signal,
+            unselectedIconColor = InkSoft,
+            unselectedTextColor = InkSoft
           )
       )
     }

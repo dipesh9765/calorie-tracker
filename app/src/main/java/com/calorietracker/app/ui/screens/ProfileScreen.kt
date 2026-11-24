@@ -11,13 +11,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.data.local.WeightEntity
 import com.calorietracker.app.data.model.UserProfile
 import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Ok
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Paper
+import com.calorietracker.app.ui.theme.Raised
+import com.calorietracker.app.ui.theme.Signal
+import com.calorietracker.app.ui.theme.Warn
 
 @Composable
 fun ProfileScreen(
@@ -39,21 +46,12 @@ fun ProfileScreen(
   var deepSeekModel by remember { mutableStateOf(userProfile.deepSeekModel) }
 
   LazyColumn(
-    modifier = Modifier.fillMaxSize().background(BackgroundDark).padding(16.dp),
+    modifier = Modifier.fillMaxSize().background(Paper).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
     item {
-      Text(
-        text = "Profile & Settings",
-        color = Color.White,
-        fontSize = 24.sp,
-        fontWeight = FontWeight.Bold
-      )
-      Text(
-        text = "Your details, daily targets and AI settings",
-        color = TextSecondary,
-        fontSize = 13.sp
-      )
+      Text(text = "Profile & Settings", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+      Text(text = "Your details, daily targets and AI settings", color = InkSoft, fontSize = 13.sp)
     }
 
     item {
@@ -67,21 +65,17 @@ fun ProfileScreen(
     // AI Provider Settings Card
     item {
       Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(6.dp),
         modifier = Modifier.fillMaxWidth()
       ) {
         Column(modifier = Modifier.padding(16.dp)) {
           Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-              imageVector = Icons.Default.Key,
-              contentDescription = "AI Keys",
-              tint = AccentOrange
-            )
+            Icon(imageVector = Icons.Default.Key, contentDescription = "AI Keys", tint = Warn)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
               "AI Handshake & Provider Keys",
-              color = Color.White,
+              color = Ink,
               fontWeight = FontWeight.Bold,
               fontSize = 15.sp
             )
@@ -89,7 +83,7 @@ fun ProfileScreen(
 
           Text(
             text = "Select active AI provider and enter your API Key:",
-            color = TextSecondary,
+            color = InkSoft,
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
           )
@@ -106,8 +100,8 @@ fun ProfileScreen(
                 label = { Text(provider, fontSize = 12.sp) },
                 colors =
                   FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = PrimaryBlue,
-                    selectedLabelColor = Color.White
+                    selectedContainerColor = Signal,
+                    selectedLabelColor = Ink
                   )
               )
             }
@@ -207,9 +201,9 @@ fun ProfileScreen(
               onSaveProfile(updated)
             },
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+            colors = ButtonDefaults.buttonColors(containerColor = Signal)
           ) {
-            Text("Save Configuration", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Save Configuration", color = Ink, fontWeight = FontWeight.Bold)
           }
         }
       }
@@ -218,21 +212,17 @@ fun ProfileScreen(
     // Data Export Section Card
     item {
       Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(6.dp),
         modifier = Modifier.fillMaxWidth()
       ) {
         Column(modifier = Modifier.padding(16.dp)) {
           Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-              imageVector = Icons.Default.Download,
-              contentDescription = "Export",
-              tint = AccentEmerald
-            )
+            Icon(imageVector = Icons.Default.Download, contentDescription = "Export", tint = Ok)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
               "Local Data Backup & Export",
-              color = Color.White,
+              color = Ink,
               fontWeight = FontWeight.Bold,
               fontSize = 15.sp
             )
@@ -240,7 +230,7 @@ fun ProfileScreen(
 
           Text(
             text = "Export all your meal logs & nutrition records to device storage:",
-            color = TextSecondary,
+            color = InkSoft,
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
           )
@@ -252,17 +242,17 @@ fun ProfileScreen(
             Button(
               onClick = onExportJson,
               modifier = Modifier.weight(1f),
-              colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard)
+              colors = ButtonDefaults.buttonColors(containerColor = Raised)
             ) {
-              Text("Export JSON", color = Color.White)
+              Text("Export JSON", color = Ink)
             }
 
             Button(
               onClick = onExportCsv,
               modifier = Modifier.weight(1f),
-              colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard)
+              colors = ButtonDefaults.buttonColors(containerColor = Raised)
             ) {
-              Text("Export CSV", color = Color.White)
+              Text("Export CSV", color = Ink)
             }
           }
         }

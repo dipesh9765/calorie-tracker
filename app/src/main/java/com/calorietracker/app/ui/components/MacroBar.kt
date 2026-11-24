@@ -13,8 +13,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.calorietracker.app.ui.theme.SurfaceCard
-import com.calorietracker.app.ui.theme.TextSecondary
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Raised
 
 @Composable
 fun MacroCard(
@@ -27,18 +28,18 @@ fun MacroCard(
   val progress = (currentGrams / targetGrams).coerceIn(0f, 1f)
 
   Column(
-    modifier = modifier.clip(RoundedCornerShape(16.dp)).background(SurfaceCard).padding(16.dp),
+    modifier = modifier.clip(RoundedCornerShape(6.dp)).background(Raised).padding(16.dp),
     horizontalAlignment = Alignment.Start
   ) {
     Text(
       text = "${currentGrams.toInt()}g",
-      color = Color.White,
+      color = Ink,
       fontSize = 20.sp,
       fontWeight = FontWeight.Bold
     )
     Text(
       text = "$label (${targetGrams.toInt()}g target)",
-      color = TextSecondary,
+      color = InkSoft,
       fontSize = 12.sp,
       modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
     )

@@ -30,6 +30,16 @@ import com.calorietracker.app.ui.components.LiquidBubbleProgress
 import com.calorietracker.app.ui.components.MacroCard
 import com.calorietracker.app.ui.components.WaterCard
 import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.theme.DataBlue
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Ok
+import com.calorietracker.app.ui.theme.OnSignal
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Paper
+import com.calorietracker.app.ui.theme.Raised
+import com.calorietracker.app.ui.theme.Signal
+import com.calorietracker.app.ui.theme.Warn
 
 @Composable
 fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
@@ -63,7 +73,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
   }
 
   LazyColumn(
-    modifier = Modifier.fillMaxSize().background(BackgroundDark).padding(16.dp),
+    modifier = Modifier.fillMaxSize().background(Paper).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
     // Top Header
@@ -76,14 +86,14 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
         Column {
           Text(
             text = "Hello, ${userProfile.displayName}",
-            color = Color.White,
+            color = Ink,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
           )
           Text(
             text =
               "Goal: ${userProfile.weightKg.toInt()}kg → ${userProfile.targetWeightKg.toInt()}kg (${userProfile.targetDailyCalories} kcal)",
-            color = TextSecondary,
+            color = InkSoft,
             fontSize = 13.sp
           )
         }
@@ -91,23 +101,20 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
         // Creatine Pill Toggle
         Button(
           onClick = { onEvent(HomeUiEvent.ToggleCreatine) },
-          colors =
-            ButtonDefaults.buttonColors(
-              containerColor = if (creatineTaken) AccentEmerald else SurfaceCard
-            ),
-          shape = RoundedCornerShape(20.dp),
+          colors = ButtonDefaults.buttonColors(containerColor = if (creatineTaken) Ok else Raised),
+          shape = RoundedCornerShape(6.dp),
           contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
         ) {
           Icon(
             imageVector = if (creatineTaken) Icons.Default.Check else Icons.Default.FitnessCenter,
             contentDescription = "Creatine",
-            tint = if (creatineTaken) Color.Black else Color.White,
+            tint = if (creatineTaken) Color.Black else Ink,
             modifier = Modifier.size(16.dp)
           )
           Spacer(modifier = Modifier.width(6.dp))
           Text(
             text = if (creatineTaken) "Creatine 5g Done" else "+ 5g Creatine",
-            color = if (creatineTaken) Color.Black else Color.White,
+            color = if (creatineTaken) Color.Black else Ink,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
           )
@@ -135,21 +142,21 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
           label = "Protein",
           currentGrams = todayTotalProtein,
           targetGrams = userProfile.targetDailyProteinGrams,
-          color = PrimaryBlue,
+          color = Signal,
           modifier = Modifier.weight(1f)
         )
         MacroCard(
           label = "Carbs",
           currentGrams = todayTotalCarbs,
           targetGrams = macroTargets.carbsGrams,
-          color = AccentOrange,
+          color = Warn,
           modifier = Modifier.weight(1f)
         )
         MacroCard(
           label = "Fat",
           currentGrams = todayTotalFat,
           targetGrams = macroTargets.fatGrams,
-          color = AccentPurple,
+          color = DataBlue,
           modifier = Modifier.weight(1f)
         )
       }
@@ -167,22 +174,22 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
     // AI Nutritionist Advice Callout Card
     item {
       Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Raised),
+        shape = RoundedCornerShape(6.dp),
         modifier = Modifier.fillMaxWidth()
       ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
           Icon(
             imageVector = Icons.Default.Lightbulb,
             contentDescription = "Coach Advice",
-            tint = AccentOrange,
+            tint = Warn,
             modifier = Modifier.size(24.dp)
           )
           Spacer(modifier = Modifier.width(12.dp))
           Column {
             Text(
               text = "AI Coach Recommendation",
-              color = Color.White,
+              color = Ink,
               fontSize = 15.sp,
               fontWeight = FontWeight.Bold
             )
@@ -193,7 +200,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
                     (userProfile.targetDailyProteinGrams - todayTotalProtein).coerceAtLeast(0f)
                   "You need ${remainingP.toInt()}g more protein to hit your ${userProfile.targetDailyProteinGrams.toInt()}g target today. Ask your dietitian for ideas that fit the rest of your day."
                 },
-              color = TextSecondary,
+              color = InkSoft,
               fontSize = 13.sp,
               modifier = Modifier.padding(top = 4.dp)
             )
@@ -207,7 +214,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
       Column {
         Text(
           text = "Log What You Ate",
-          color = Color.White,
+          color = Ink,
           fontSize = 16.sp,
           fontWeight = FontWeight.Bold,
           modifier = Modifier.padding(bottom = 8.dp)
@@ -218,19 +225,19 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
             value = mealInputText,
             onValueChange = { mealInputText = it },
             placeholder = {
-              Text("e.g. 2 rotis with dal and sabzi", color = TextSecondary, fontSize = 13.sp)
+              Text("e.g. 2 rotis with dal and sabzi", color = InkSoft, fontSize = 13.sp)
             },
             modifier = Modifier.weight(1f),
             colors =
               OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = PrimaryBlue,
-                unfocusedBorderColor = SurfaceCard,
-                focusedContainerColor = SurfaceDark,
-                unfocusedContainerColor = SurfaceDark,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                focusedBorderColor = Signal,
+                unfocusedBorderColor = Raised,
+                focusedContainerColor = Panel,
+                unfocusedContainerColor = Panel,
+                focusedTextColor = Ink,
+                unfocusedTextColor = Ink
               ),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(6.dp)
           )
 
           Spacer(modifier = Modifier.width(8.dp))
@@ -242,11 +249,11 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
                 mealInputText = ""
               }
             },
-            modifier = Modifier.size(52.dp).clip(CircleShape).background(PrimaryBlue)
+            modifier = Modifier.size(52.dp).clip(CircleShape).background(Signal)
           ) {
             if (isLoadingAi) {
               CircularProgressIndicator(
-                color = Color.White,
+                color = OnSignal,
                 modifier = Modifier.size(24.dp),
                 strokeWidth = 2.dp
               )
@@ -254,7 +261,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
               Icon(
                 imageVector = Icons.Default.Send,
                 contentDescription = "Log Meal",
-                tint = Color.White
+                tint = OnSignal
               )
             }
           }
@@ -266,7 +273,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
     item {
       Text(
         text = "Today's Logged Meals (${todayMeals.size})",
-        color = Color.White,
+        color = Ink,
         fontSize = 16.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 8.dp)
@@ -277,7 +284,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
       item {
         Text(
           text = "No meals logged yet today. Type what you ate above!",
-          color = TextSecondary,
+          color = InkSoft,
           fontSize = 13.sp,
           modifier = Modifier.padding(vertical = 12.dp)
         )
@@ -285,8 +292,8 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
     } else {
       items(todayMeals) { meal ->
         Card(
-          colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-          shape = RoundedCornerShape(12.dp),
+          colors = CardDefaults.cardColors(containerColor = Panel),
+          shape = RoundedCornerShape(6.dp),
           modifier = Modifier.fillMaxWidth()
         ) {
           Row(
@@ -297,13 +304,13 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = meal.foodName,
-                color = Color.White,
+                color = Ink,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
               )
               Text(
                 text = "${meal.portionDescription} • ${meal.proteinGrams}g Protein",
-                color = TextSecondary,
+                color = InkSoft,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 2.dp)
               )
@@ -312,7 +319,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
               Text(
                 text = "${meal.calories} kcal",
-                color = PrimaryBlue,
+                color = Signal,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
               )

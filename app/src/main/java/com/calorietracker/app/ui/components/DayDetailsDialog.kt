@@ -11,13 +11,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.domain.model.DailyNutritionSummary
 import com.calorietracker.app.domain.model.Meal
 import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.theme.DataBlue
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Ok
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Paper
+import com.calorietracker.app.ui.theme.Raised
+import com.calorietracker.app.ui.theme.Signal
+import com.calorietracker.app.ui.theme.Warn
 
 /**
  * Enterprise Modal Dialog displaying complete breakdown of meals eaten on a specific day, along
@@ -27,11 +35,11 @@ import com.calorietracker.app.ui.theme.*
 fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDismiss: () -> Unit) {
   AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = SurfaceDark,
-    shape = RoundedCornerShape(20.dp),
+    containerColor = Panel,
+    shape = RoundedCornerShape(6.dp),
     confirmButton = {
       TextButton(onClick = onDismiss) {
-        Text("Close", color = PrimaryBlue, fontWeight = FontWeight.Bold)
+        Text("Close", color = Signal, fontWeight = FontWeight.Bold)
       }
     },
     title = {
@@ -41,25 +49,16 @@ fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDis
         verticalAlignment = Alignment.CenterVertically
       ) {
         Column {
-          Text(
-            text = "Day Details",
-            color = Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
-          )
+          Text(text = "Day Details", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
           Text(
             text = summary.dateIso,
-            color = PrimaryBlue,
+            color = Signal,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold
           )
         }
         IconButton(onClick = onDismiss) {
-          Icon(
-            imageVector = Icons.Default.Close,
-            contentDescription = "Close",
-            tint = TextSecondary
-          )
+          Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = InkSoft)
         }
       }
     },
@@ -71,14 +70,14 @@ fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDis
         // Header Card - Combined Daily Totals
         item {
           Card(
-            colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = Raised),
+            shape = RoundedCornerShape(6.dp),
             modifier = Modifier.fillMaxWidth()
           ) {
             Column(modifier = Modifier.padding(14.dp)) {
               Text(
                 text = "Combined Daily Summary",
-                color = Color.White,
+                color = Ink,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 8.dp)
@@ -88,39 +87,37 @@ fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDis
                 horizontalArrangement = Arrangement.SpaceBetween
               ) {
                 Column {
-                  Text("Calories", color = TextSecondary, fontSize = 11.sp)
+                  Text("Calories", color = InkSoft, fontSize = 11.sp)
                   Text(
                     text = "${summary.totalCalories} kcal",
-                    color =
-                      if (summary.totalCalories <= summary.targetCalories) AccentEmerald
-                      else AccentOrange,
+                    color = if (summary.totalCalories <= summary.targetCalories) Ok else Warn,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                   )
                 }
                 Column {
-                  Text("Protein", color = TextSecondary, fontSize = 11.sp)
+                  Text("Protein", color = InkSoft, fontSize = 11.sp)
                   Text(
                     text = "${summary.totalProtein.toInt()}g / ${summary.targetProtein.toInt()}g",
-                    color = PrimaryBlue,
+                    color = Signal,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                   )
                 }
                 Column {
-                  Text("Carbs", color = TextSecondary, fontSize = 11.sp)
+                  Text("Carbs", color = InkSoft, fontSize = 11.sp)
                   Text(
                     text = "${summary.totalCarbs.toInt()}g",
-                    color = AccentOrange,
+                    color = Warn,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                   )
                 }
                 Column {
-                  Text("Fat", color = TextSecondary, fontSize = 11.sp)
+                  Text("Fat", color = InkSoft, fontSize = 11.sp)
                   Text(
                     text = "${summary.totalFat.toInt()}g",
-                    color = AccentPurple,
+                    color = DataBlue,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                   )
@@ -134,7 +131,7 @@ fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDis
         item {
           Text(
             text = "Food Logs (${dayMeals.size} items)",
-            color = Color.White,
+            color = Ink,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 4.dp)
@@ -145,7 +142,7 @@ fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDis
           item {
             Text(
               text = "No detailed meal items recorded for this date.",
-              color = TextSecondary,
+              color = InkSoft,
               fontSize = 13.sp,
               modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -153,8 +150,8 @@ fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDis
         } else {
           items(dayMeals) { meal ->
             Card(
-              colors = CardDefaults.cardColors(containerColor = BackgroundDark),
-              shape = RoundedCornerShape(10.dp),
+              colors = CardDefaults.cardColors(containerColor = Paper),
+              shape = RoundedCornerShape(6.dp),
               modifier = Modifier.fillMaxWidth()
             ) {
               Column(modifier = Modifier.padding(12.dp)) {
@@ -170,27 +167,27 @@ fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDis
                     Icon(
                       imageVector = Icons.Default.Restaurant,
                       contentDescription = "Meal",
-                      tint = PrimaryBlue,
+                      tint = Signal,
                       modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                       text = meal.foodName,
-                      color = Color.White,
+                      color = Ink,
                       fontSize = 14.sp,
                       fontWeight = FontWeight.SemiBold
                     )
                   }
                   Text(
                     text = "${meal.calories} kcal",
-                    color = AccentEmerald,
+                    color = Ok,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                   )
                 }
                 Text(
                   text = meal.portionDescription,
-                  color = TextSecondary,
+                  color = InkSoft,
                   fontSize = 12.sp,
                   modifier = Modifier.padding(top = 2.dp)
                 )
@@ -200,19 +197,19 @@ fun DayDetailsDialog(summary: DailyNutritionSummary, dayMeals: List<Meal>, onDis
                 ) {
                   Text(
                     "P: ${meal.proteinGrams}g",
-                    color = PrimaryBlue,
+                    color = Signal,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                   )
                   Text(
                     "C: ${meal.carbsGrams}g",
-                    color = AccentOrange,
+                    color = Warn,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                   )
                   Text(
                     "F: ${meal.fatGrams}g",
-                    color = AccentPurple,
+                    color = DataBlue,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                   )

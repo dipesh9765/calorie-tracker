@@ -22,6 +22,14 @@ import com.calorietracker.app.domain.model.DailyNutritionSummary
 import com.calorietracker.app.domain.model.Meal
 import com.calorietracker.app.ui.components.DayDetailsDialog
 import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Ok
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Paper
+import com.calorietracker.app.ui.theme.Raised
+import com.calorietracker.app.ui.theme.Signal
+import com.calorietracker.app.ui.theme.Warn
 
 @Composable
 fun AnalyticsScreen(
@@ -44,19 +52,14 @@ fun AnalyticsScreen(
   }
 
   LazyColumn(
-    modifier = Modifier.fillMaxSize().background(BackgroundDark).padding(16.dp),
+    modifier = Modifier.fillMaxSize().background(Paper).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
     item {
-      Text(
-        text = "Intake Analytics",
-        color = Color.White,
-        fontSize = 24.sp,
-        fontWeight = FontWeight.Bold
-      )
+      Text(text = "Intake Analytics", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
       Text(
         text = "Weekly & Monthly Calorie Trends • Tap any day for details",
-        color = TextSecondary,
+        color = InkSoft,
         fontSize = 13.sp
       )
     }
@@ -65,23 +68,19 @@ fun AnalyticsScreen(
     item {
       TabRow(
         selectedTabIndex = selectedTab,
-        containerColor = SurfaceDark,
-        contentColor = PrimaryBlue,
+        containerColor = Panel,
+        contentColor = Signal,
         modifier = Modifier.height(44.dp)
       ) {
         Tab(
           selected = selectedTab == 0,
           onClick = { selectedTab = 0 },
-          text = {
-            Text("Weekly View", color = if (selectedTab == 0) PrimaryBlue else TextSecondary)
-          }
+          text = { Text("Weekly View", color = if (selectedTab == 0) Signal else InkSoft) }
         )
         Tab(
           selected = selectedTab == 1,
           onClick = { selectedTab = 1 },
-          text = {
-            Text("Monthly View", color = if (selectedTab == 1) PrimaryBlue else TextSecondary)
-          }
+          text = { Text("Monthly View", color = if (selectedTab == 1) Signal else InkSoft) }
         )
       }
     }
@@ -89,8 +88,8 @@ fun AnalyticsScreen(
     // Bar Chart Card
     item {
       Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Raised),
+        shape = RoundedCornerShape(6.dp),
         modifier = Modifier.fillMaxWidth()
       ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -98,7 +97,7 @@ fun AnalyticsScreen(
             text =
               if (selectedTab == 0) "Daily Calories vs Target ($targetCalories kcal)"
               else "Monthly Intake Consistency",
-            color = Color.White,
+            color = Ink,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold
           )
@@ -121,7 +120,7 @@ fun AnalyticsScreen(
               // Draw daily target line
               val targetY = height - (targetCalories / maxCal * height)
               drawLine(
-                color = AccentEmerald,
+                color = Ok,
                 start = Offset(0f, targetY),
                 end = Offset(width, targetY),
                 strokeWidth = 2.dp.toPx()
@@ -130,7 +129,7 @@ fun AnalyticsScreen(
               // Draw maintenance line
               val maintY = height - (maintenanceCalories / maxCal * height)
               drawLine(
-                color = AccentOrange.copy(alpha = 0.5f),
+                color = Warn.copy(alpha = 0.5f),
                 start = Offset(0f, maintY),
                 end = Offset(width, maintY),
                 strokeWidth = 1.dp.toPx()
@@ -145,8 +144,8 @@ fun AnalyticsScreen(
                 val barColor =
                   when {
                     summary.totalCalories == 0 -> Color.Gray.copy(alpha = 0.2f)
-                    summary.totalCalories <= targetCalories -> PrimaryBlue
-                    else -> AccentOrange
+                    summary.totalCalories <= targetCalories -> Signal
+                    else -> Warn
                   }
 
                 drawRect(
@@ -172,7 +171,7 @@ fun AnalyticsScreen(
                 }
               Text(
                 text = dayLabel,
-                color = TextSecondary,
+                color = InkSoft,
                 fontSize = 11.sp,
                 modifier = Modifier.clickable { selectedSummaryForDialog = summary }
               )
@@ -185,19 +184,19 @@ fun AnalyticsScreen(
             horizontalArrangement = Arrangement.SpaceEvenly
           ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Box(modifier = Modifier.size(10.dp).background(PrimaryBlue))
+              Box(modifier = Modifier.size(10.dp).background(Signal))
               Spacer(modifier = Modifier.width(4.dp))
-              Text("Logged Cal", color = TextSecondary, fontSize = 11.sp)
+              Text("Logged Cal", color = InkSoft, fontSize = 11.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Box(modifier = Modifier.size(10.dp).background(AccentEmerald))
+              Box(modifier = Modifier.size(10.dp).background(Ok))
               Spacer(modifier = Modifier.width(4.dp))
-              Text("Target ($targetCalories)", color = TextSecondary, fontSize = 11.sp)
+              Text("Target ($targetCalories)", color = InkSoft, fontSize = 11.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Box(modifier = Modifier.size(10.dp).background(AccentOrange))
+              Box(modifier = Modifier.size(10.dp).background(Warn))
               Spacer(modifier = Modifier.width(4.dp))
-              Text("Maintenance ($maintenanceCalories)", color = TextSecondary, fontSize = 11.sp)
+              Text("Maintenance ($maintenanceCalories)", color = InkSoft, fontSize = 11.sp)
             }
           }
         }
@@ -211,21 +210,16 @@ fun AnalyticsScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Text(
-          text = "History Summary",
-          color = Color.White,
-          fontSize = 16.sp,
-          fontWeight = FontWeight.Bold
-        )
+        Text(text = "History Summary", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
           Icon(
             imageVector = Icons.Default.Info,
             contentDescription = "Info",
-            tint = PrimaryBlue,
+            tint = Signal,
             modifier = Modifier.size(14.dp)
           )
           Spacer(modifier = Modifier.width(4.dp))
-          Text(text = "Tap card for food details", color = TextSecondary, fontSize = 11.sp)
+          Text(text = "Tap card for food details", color = InkSoft, fontSize = 11.sp)
         }
       }
     }
@@ -234,8 +228,8 @@ fun AnalyticsScreen(
       val summary = weeklySummaries[index]
       Card(
         onClick = { selectedSummaryForDialog = summary },
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(6.dp),
         modifier = Modifier.fillMaxWidth()
       ) {
         Row(
@@ -246,29 +240,27 @@ fun AnalyticsScreen(
           Column {
             Text(
               text = summary.dateIso,
-              color = Color.White,
+              color = Ink,
               fontSize = 14.sp,
               fontWeight = FontWeight.Bold
             )
             Text(
               text = "${summary.totalProtein.toInt()}g Protein • ${summary.mealsCount} meals",
-              color = TextSecondary,
+              color = InkSoft,
               fontSize = 12.sp
             )
           }
           Column(horizontalAlignment = Alignment.End) {
             Text(
               text = "${summary.totalCalories} / ${summary.targetCalories} kcal",
-              color =
-                if (summary.totalCalories <= summary.targetCalories) AccentEmerald
-                else AccentOrange,
+              color = if (summary.totalCalories <= summary.targetCalories) Ok else Warn,
               fontSize = 14.sp,
               fontWeight = FontWeight.Bold
             )
             val status =
               if (summary.totalCalories <= summary.targetCalories) "Within target"
               else "Over target"
-            Text(text = status, color = TextSecondary, fontSize = 11.sp)
+            Text(text = status, color = InkSoft, fontSize = 11.sp)
           }
         }
       }

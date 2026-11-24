@@ -37,6 +37,16 @@ import com.calorietracker.app.domain.model.ChatRole
 import com.calorietracker.app.presentation.ChatMessageUi
 import com.calorietracker.app.presentation.MealCardState
 import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.theme.BadContainer
+import com.calorietracker.app.ui.theme.DataBlue
+import com.calorietracker.app.ui.theme.Ink
+import com.calorietracker.app.ui.theme.InkSoft
+import com.calorietracker.app.ui.theme.Ok
+import com.calorietracker.app.ui.theme.OnSignal
+import com.calorietracker.app.ui.theme.Panel
+import com.calorietracker.app.ui.theme.Raised
+import com.calorietracker.app.ui.theme.Signal
+import com.calorietracker.app.ui.theme.Warn
 
 private val QUICK_ACTIONS =
   listOf("How am I doing today?", "What should I eat next?", "Review my week", "I weighed in today")
@@ -68,20 +78,18 @@ fun DietitianChatScreen(
   Column(modifier = Modifier.fillMaxSize().imePadding()) {
     Row(
       modifier =
-        Modifier.fillMaxWidth()
-          .background(SurfaceDark)
-          .padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
       Column(modifier = Modifier.weight(1f)) {
-        Text("Your Dietitian", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text("Ask, log meals, send photos", color = TextSecondary, fontSize = 12.sp)
+        Text("Your Dietitian", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Ask, log meals, send photos", color = InkSoft, fontSize = 12.sp)
       }
       IconButton(onClick = onOpenMemory) {
-        Icon(Icons.Default.Psychology, contentDescription = "Memory", tint = AccentPurple)
+        Icon(Icons.Default.Psychology, contentDescription = "Memory", tint = DataBlue)
       }
       IconButton(onClick = onNewChat, enabled = !isLoading && messages.isNotEmpty()) {
-        Icon(Icons.Default.Refresh, contentDescription = "New chat", tint = TextSecondary)
+        Icon(Icons.Default.Refresh, contentDescription = "New chat", tint = InkSoft)
       }
     }
 
@@ -94,15 +102,10 @@ fun DietitianChatScreen(
       if (setupHint != null) {
         item {
           Card(
-            colors = CardDefaults.cardColors(containerColor = AccentOrange.copy(alpha = 0.15f)),
+            colors = CardDefaults.cardColors(containerColor = Warn.copy(alpha = 0.15f)),
             modifier = Modifier.fillMaxWidth().clickable(onClick = onSetupClick)
           ) {
-            Text(
-              setupHint,
-              color = AccentOrange,
-              fontSize = 13.sp,
-              modifier = Modifier.padding(12.dp)
-            )
+            Text(setupHint, color = Warn, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
           }
         }
       }
@@ -118,10 +121,10 @@ fun DietitianChatScreen(
             CircularProgressIndicator(
               modifier = Modifier.size(18.dp),
               strokeWidth = 2.dp,
-              color = PrimaryBlue
+              color = Signal
             )
             Spacer(Modifier.width(8.dp))
-            Text("Dietitian is thinking…", color = TextSecondary, fontSize = 13.sp)
+            Text("Dietitian is thinking…", color = InkSoft, fontSize = 13.sp)
           }
         }
       }
@@ -129,7 +132,7 @@ fun DietitianChatScreen(
 
     pendingImage?.let { img ->
       Box(modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)) {
-        DecodedImage(img, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)))
+        DecodedImage(img, Modifier.size(72.dp).clip(RoundedCornerShape(6.dp)))
         IconButton(
           onClick = onClearImage,
           modifier =
@@ -140,7 +143,7 @@ fun DietitianChatScreen(
           Icon(
             Icons.Default.Close,
             contentDescription = "Remove photo",
-            tint = Color.White,
+            tint = Ink,
             modifier = Modifier.size(14.dp)
           )
         }
@@ -159,27 +162,19 @@ fun DietitianChatScreen(
           onClick = { onSend(action) },
           enabled = !isLoading,
           label = { Text(action, fontSize = 12.sp) },
-          colors =
-            AssistChipDefaults.assistChipColors(
-              containerColor = SurfaceCard,
-              labelColor = TextPrimary
-            )
+          colors = AssistChipDefaults.assistChipColors(containerColor = Raised, labelColor = Ink)
         )
       }
     }
 
     Row(
-      modifier = Modifier.fillMaxWidth().background(SurfaceDark).padding(8.dp),
+      modifier = Modifier.fillMaxWidth().background(Panel).padding(8.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
       var attachMenuOpen by remember { mutableStateOf(false) }
       Box {
         IconButton(onClick = { attachMenuOpen = true }, enabled = !isLoading) {
-          Icon(
-            Icons.Default.AddPhotoAlternate,
-            contentDescription = "Attach photo",
-            tint = PrimaryBlue
-          )
+          Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Attach photo", tint = Signal)
         }
         DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
           DropdownMenuItem(
@@ -204,15 +199,15 @@ fun DietitianChatScreen(
         value = input,
         onValueChange = { input = it },
         modifier = Modifier.weight(1f),
-        placeholder = { Text("Describe a meal or answer…", color = TextSecondary) },
+        placeholder = { Text("Describe a meal or answer…", color = InkSoft) },
         maxLines = 4,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(6.dp),
         colors =
           OutlinedTextFieldDefaults.colors(
-            focusedTextColor = TextPrimary,
-            unfocusedTextColor = TextPrimary,
-            focusedBorderColor = PrimaryBlue,
-            unfocusedBorderColor = SurfaceCard
+            focusedTextColor = Ink,
+            unfocusedTextColor = Ink,
+            focusedBorderColor = Signal,
+            unfocusedBorderColor = Raised
           )
       )
       val canSend = !isLoading && (input.isNotBlank() || pendingImage != null)
@@ -226,7 +221,7 @@ fun DietitianChatScreen(
         Icon(
           Icons.Default.Send,
           contentDescription = "Send",
-          tint = if (canSend) PrimaryBlue else TextSecondary
+          tint = if (canSend) Signal else InkSoft
         )
       }
     }
@@ -239,11 +234,11 @@ private fun EmptyState(userName: String) {
     modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
     horizontalAlignment = Alignment.CenterHorizontally
   ) {
-    Text("Hi $userName 👋", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Text("Hi $userName 👋", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(6.dp))
     Text(
       "Tell me what you ate or snap a photo of your plate. I'll ask if something's unclear, and I remember your supplements and habits. Try one of the shortcuts below.",
-      color = TextSecondary,
+      color = InkSoft,
       fontSize = 14.sp
     )
   }
@@ -259,14 +254,14 @@ private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit) {
   ) {
     val bubbleColor =
       when {
-        msg.isError -> Color(0xFF4A1F28)
-        isUser -> PrimaryBlue
-        else -> SurfaceCard
+        msg.isError -> BadContainer
+        isUser -> Signal
+        else -> Raised
       }
     Column(
       modifier =
         Modifier.widthIn(max = 320.dp)
-          .clip(RoundedCornerShape(16.dp))
+          .clip(RoundedCornerShape(6.dp))
           .background(bubbleColor)
           .padding(12.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -274,21 +269,16 @@ private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit) {
       msg.image?.let {
         DecodedImage(
           it,
-          Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(10.dp))
+          Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(6.dp))
         )
       }
       if (msg.text.isNotBlank()) {
-        Text(msg.text, color = if (isUser) Color.White else TextPrimary, fontSize = 15.sp)
+        Text(msg.text, color = if (isUser) OnSignal else Ink, fontSize = 15.sp)
       }
       if (msg.questions.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
           msg.questions.forEachIndexed { i, q ->
-            Text(
-              "${i + 1}. $q",
-              color = AccentOrange,
-              fontSize = 14.sp,
-              fontWeight = FontWeight.Medium
-            )
+            Text("${i + 1}. $q", color = Warn, fontSize = 14.sp, fontWeight = FontWeight.Medium)
           }
         }
       }
@@ -296,24 +286,19 @@ private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit) {
 
     msg.meal?.let { meal ->
       Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+        colors = CardDefaults.cardColors(containerColor = Panel),
         modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(0.92f)
       ) {
         Column(
           modifier = Modifier.padding(14.dp),
           verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-          Text(meal.foodName, color = TextPrimary, fontWeight = FontWeight.Bold)
-          Text(meal.portionDescription, color = TextSecondary, fontSize = 12.sp)
-          Text(
-            "${meal.calories} kcal",
-            color = AccentEmerald,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold
-          )
+          Text(meal.foodName, color = Ink, fontWeight = FontWeight.Bold)
+          Text(meal.portionDescription, color = InkSoft, fontSize = 12.sp)
+          Text("${meal.calories} kcal", color = Ok, fontSize = 22.sp, fontWeight = FontWeight.Bold)
           Text(
             "P ${"%.0f".format(meal.proteinGrams)}g · C ${"%.0f".format(meal.carbsGrams)}g · F ${"%.0f".format(meal.fatGrams)}g · ${meal.dateIso}",
-            color = TextSecondary,
+            color = InkSoft,
             fontSize = 12.sp
           )
           Spacer(Modifier.height(4.dp))
@@ -322,10 +307,9 @@ private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit) {
               Button(onClick = onSaveMeal, modifier = Modifier.fillMaxWidth()) {
                 Text("Save to log")
               }
-            MealCardState.SAVED ->
-              Text("✓ Saved to your log", color = AccentEmerald, fontSize = 13.sp)
+            MealCardState.SAVED -> Text("✓ Saved to your log", color = Ok, fontSize = 13.sp)
             MealCardState.SUPERSEDED ->
-              Text("Replaced by a newer estimate", color = TextSecondary, fontSize = 13.sp)
+              Text("Replaced by a newer estimate", color = InkSoft, fontSize = 13.sp)
           }
         }
       }
@@ -334,19 +318,19 @@ private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit) {
     msg.memoryNotes.forEach { note ->
       Row(
         modifier =
-          Modifier.clip(RoundedCornerShape(12.dp))
-            .background(AccentPurple.copy(alpha = 0.15f))
+          Modifier.clip(RoundedCornerShape(6.dp))
+            .background(DataBlue.copy(alpha = 0.15f))
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {
         Icon(
           Icons.Default.Psychology,
           contentDescription = null,
-          tint = AccentPurple,
+          tint = DataBlue,
           modifier = Modifier.size(14.dp)
         )
         Spacer(Modifier.width(6.dp))
-        Text(note, color = AccentPurple, fontSize = 12.sp)
+        Text(note, color = DataBlue, fontSize = 12.sp)
       }
     }
   }
