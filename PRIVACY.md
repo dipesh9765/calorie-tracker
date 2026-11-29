@@ -10,7 +10,7 @@ CalorieTracker AI has no server and no account. This is what happens to your dat
 Android cloud backup and device-to-device transfer are turned off for this app.
 
 ## Sent to the AI provider you choose
-When you log a meal, chat with the dietitian, or a coaching notification is generated, the app sends to **your selected provider** (Gemini, OpenAI, Anthropic or DeepSeek), using **your** key:
+When you log a meal, chat with the dietitian, or a coaching notification is generated, the app sends to **your selected provider** (Gemini, OpenAI or Anthropic), using **your** key:
 
 - the text you typed and any photo you attached in chat;
 - context that helps the answer: today's and yesterday's meals and totals, a short weekly summary, your targets, cuisine and diet type, weight trend, and the memories the dietitian holds.

@@ -33,8 +33,7 @@ class NetworkTimeoutTest {
         AiNutritionRepositoryImpl(
           geminiAdapter = timingOutAdapter,
           openAiAdapter = timingOutAdapter,
-          claudeAdapter = timingOutAdapter,
-          deepSeekAdapter = timingOutAdapter
+          claudeAdapter = timingOutAdapter
         )
 
       val result =

@@ -7,6 +7,7 @@ import com.calorietracker.app.data.security.SecretCipher
 import com.calorietracker.app.data.security.SecureStorageException
 import com.calorietracker.app.support.InMemorySharedPreferences
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import java.util.Base64
 import javax.crypto.KeyGenerator
 import kotlinx.coroutines.runBlocking
@@ -33,8 +34,7 @@ class UserProfileRepositoryTest {
       name = "Asha",
       geminiApiKey = "gem-secret-111",
       openAiApiKey = "oai-secret-222",
-      claudeApiKey = "",
-      deepSeekApiKey = "ds-secret-333"
+      claudeApiKey = ""
     )
 
   @Test
@@ -48,7 +48,7 @@ class UserProfileRepositoryTest {
     repository(prefs).update(profileWithKeys)
 
     val everythingStored = prefs.data.values.joinToString("|")
-    listOf("gem-secret-111", "oai-secret-222", "ds-secret-333").forEach {
+    listOf("gem-secret-111", "oai-secret-222").forEach {
       assertFalse("$it leaked into preferences", everythingStored.contains(it))
     }
     assertTrue(prefs.data.containsKey("secret_gemini"))
@@ -97,6 +97,25 @@ class UserProfileRepositoryTest {
     assertTrue(prefs.data.containsKey("secret_gemini"))
     // and it still loads correctly the next time
     assertEquals(profileWithKeys, repository(prefs).profile.value)
+  }
+
+  @Test
+  fun `a profile that still selects the removed DeepSeek provider moves to Gemini`() = runBlocking {
+    val prefs = InMemorySharedPreferences()
+    repository(prefs).update(profileWithKeys)
+    val json = prefs.getString("key_user_profile", "")!!
+    val stored = gson.fromJson(json, JsonObject::class.java)
+    stored.addProperty("primaryAiProvider", "DeepSeek")
+    stored.addProperty("deepSeekModel", "deepseek-chat")
+    prefs.edit().putString("key_user_profile", gson.toJson(stored)).apply()
+    prefs.data["secret_deepseek"] = "orphaned-encrypted-token"
+
+    val loaded = repository(prefs).profile.value
+
+    assertEquals("Gemini", loaded.primaryAiProvider)
+    assertEquals("gem-secret-111", loaded.geminiApiKey)
+    assertFalse(prefs.data.containsKey("secret_deepseek"))
+    assertEquals("Gemini", repository(prefs).profile.value.primaryAiProvider)
   }
 
   @Test

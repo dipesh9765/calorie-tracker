@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.calorietracker.app.data.model.UserProfile
 import com.calorietracker.app.data.security.SecretCipher
+import com.calorietracker.app.domain.model.AiProviderType
 import com.calorietracker.app.domain.repository.IUserProfileRepository
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
@@ -19,7 +20,7 @@ import kotlinx.coroutines.withContext
 /**
  * Persists the [UserProfile] locally and publishes every change as a [StateFlow].
  *
- * The four AI provider API keys are never written in plain text: the profile JSON is stored with
+ * The AI provider API keys are never written in plain text: the profile JSON is stored with
  * the keys blanked out, and each key is encrypted separately through [SecretCipher]. A profile
  * saved by an older version (keys inside the JSON) is migrated the first time it is read.
  */
@@ -46,9 +47,21 @@ constructor(
     if (hasLegacyKeys) {
       // Pre-encryption data: move the keys into encrypted storage and drop them from the JSON.
       persist(stored)
-      return stored
+      return dropRemovedProviders(stored)
     }
-    return SECRETS.fold(stored) { profile, secret -> secret.set(profile, readSecret(secret.id)) }
+    val withKeys = SECRETS.fold(stored) { p, secret -> secret.set(p, readSecret(secret.id)) }
+    return dropRemovedProviders(withKeys)
+  }
+
+  /**
+   * DeepSeek support was removed. A profile that still points at it is moved to Gemini and its
+   * orphaned encrypted key is deleted, so the provider picker never shows an unknown selection.
+   */
+  private fun dropRemovedProviders(profile: UserProfile): UserProfile {
+    if (prefs.contains(REMOVED_DEEPSEEK_SECRET)) prefs.edit { remove(REMOVED_DEEPSEEK_SECRET) }
+    val removed = profile.primaryAiProvider.equals(REMOVED_PROVIDER, ignoreCase = true)
+    if (!removed) return profile
+    return profile.copy(primaryAiProvider = AiProviderType.GEMINI.displayName).also { persist(it) }
   }
 
   private fun parseStored(): UserProfile? {
@@ -91,13 +104,14 @@ constructor(
     const val PREFS_NAME = "user_profile_prefs"
     private const val KEY_PROFILE = "key_user_profile"
     private const val SECRET_PREFIX = "secret_"
+    private const val REMOVED_PROVIDER = "DeepSeek"
+    private const val REMOVED_DEEPSEEK_SECRET = SECRET_PREFIX + "deepseek"
 
     private val SECRETS =
       listOf(
         Secret("gemini", { it.geminiApiKey }, { p, v -> p.copy(geminiApiKey = v) }),
         Secret("openai", { it.openAiApiKey }, { p, v -> p.copy(openAiApiKey = v) }),
-        Secret("claude", { it.claudeApiKey }, { p, v -> p.copy(claudeApiKey = v) }),
-        Secret("deepseek", { it.deepSeekApiKey }, { p, v -> p.copy(deepSeekApiKey = v) })
+        Secret("claude", { it.claudeApiKey }, { p, v -> p.copy(claudeApiKey = v) })
       )
   }
 }

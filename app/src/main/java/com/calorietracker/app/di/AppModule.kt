@@ -8,7 +8,6 @@ import com.calorietracker.app.data.local.MealDao
 import com.calorietracker.app.data.local.MemoryDao
 import com.calorietracker.app.data.local.WeightDao
 import com.calorietracker.app.data.remote.adapter.ClaudeAdapter
-import com.calorietracker.app.data.remote.adapter.DeepSeekAdapter
 import com.calorietracker.app.data.remote.adapter.GeminiAdapter
 import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
 import com.calorietracker.app.data.repository.AiNutritionRepositoryImpl
@@ -80,8 +79,7 @@ object AppModule {
     ProviderAdapters(
       gemini = GeminiAdapter(client, gson),
       openAi = OpenAiAdapter(client, gson),
-      claude = ClaudeAdapter(client, gson),
-      deepSeek = DeepSeekAdapter(client, gson)
+      claude = ClaudeAdapter(client, gson)
     )
 
   @Provides
@@ -95,7 +93,6 @@ object AppModule {
       geminiAdapter = adapters.gemini,
       openAiAdapter = adapters.openAi,
       claudeAdapter = adapters.claude,
-      deepSeekAdapter = adapters.deepSeek,
       gson = gson,
       clock = clock
     )
@@ -107,18 +104,16 @@ object AppModule {
       mapOf(
         AiProviderType.GEMINI to adapters.gemini,
         AiProviderType.OPENAI to adapters.openAi,
-        AiProviderType.CLAUDE to adapters.claude,
-        AiProviderType.DEEPSEEK to adapters.deepSeek
+        AiProviderType.CLAUDE to adapters.claude
       )
     )
 
   private const val HTTP_TIMEOUT_SECONDS = 60L
 }
 
-/** The four provider adapters, grouped so they can be provided once and shared. */
+/** The three provider adapters, grouped so they can be provided once and shared. */
 data class ProviderAdapters(
   val gemini: GeminiAdapter,
   val openAi: OpenAiAdapter,
-  val claude: ClaudeAdapter,
-  val deepSeek: DeepSeekAdapter
+  val claude: ClaudeAdapter
 )

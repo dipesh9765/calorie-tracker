@@ -9,7 +9,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Functionality tests for all AI Providers (Gemini, OpenAI, Claude, DeepSeek). Tests JSON
+ * Functionality tests for all AI Providers (Gemini, OpenAI, Claude). Tests JSON
  * extraction, adapter response parsing, error handling, and payload schemas.
  */
 class AiAdapterTest {
@@ -111,8 +111,7 @@ class AiAdapterTest {
       AiNutritionRepositoryImpl(
         geminiAdapter = mockAdapter,
         openAiAdapter = mockAdapter,
-        claudeAdapter = mockAdapter,
-        deepSeekAdapter = mockAdapter
+        claudeAdapter = mockAdapter
       )
 
     val result =

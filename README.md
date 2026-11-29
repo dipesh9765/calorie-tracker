@@ -12,7 +12,7 @@ Type *"2 rotis with dal and a scoop of whey"*, or *"yesterday night I had saoji 
 
 ## Highlights
 
-- **Bring your own model.** Gemini, OpenAI, Anthropic Claude or DeepSeek behind one adapter interface, each using the provider's native structured output (Gemini `responseSchema`, OpenAI strict `json_schema`) so replies are machine-readable.
+- **Bring your own model.** Gemini, OpenAI or Anthropic Claude behind one adapter interface, each using the provider's native structured output (Gemini `responseSchema`, OpenAI strict `json_schema`) so replies are machine-readable.
 - **A dietitian that asks questions.** Chat mode asks short follow-ups when a portion, oil/ghee or brand is unclear, accepts photos (Gemini, OpenAI, Claude), and keeps long-term memory of your supplements, habits and allergies.
 - **Natural-language dates.** "Yesterday", "last night", "on Sept 8" resolve to ISO dates; the model can also *update* an earlier entry instead of duplicating it.
 - **Targets that fit you.** Mifflin-St Jeor BMR, activity level, goal pace with a safe cap and calorie floor; carbs and fat derived from your calorie and protein targets. Weight history feeds the coach as a trend.
@@ -29,7 +29,7 @@ flowchart LR
     VM --> Repo[Repositories<br/>Meals · DailyLog · Profile · Memory · Weight]
     UC --> Repo
     UC --> AI[IAiNutritionRepository]
-    AI --> Adapters[Provider adapters<br/>Gemini · OpenAI · Claude · DeepSeek]
+    AI --> Adapters[Provider adapters<br/>Gemini · OpenAI · Claude]
     Adapters --> Cloud[(LLM APIs)]
     Repo --> Room[(Room / SQLite)]
     Repo --> Secrets[AES-GCM + Android Keystore]

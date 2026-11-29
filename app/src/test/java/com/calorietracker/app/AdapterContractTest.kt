@@ -1,7 +1,6 @@
 package com.calorietracker.app
 
 import com.calorietracker.app.data.remote.adapter.ClaudeAdapter
-import com.calorietracker.app.data.remote.adapter.DeepSeekAdapter
 import com.calorietracker.app.data.remote.adapter.GeminiAdapter
 import com.calorietracker.app.data.remote.adapter.IAiProviderAdapter
 import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
@@ -59,17 +58,6 @@ class AdapterContractTest {
         authHeader = "Authorization",
         authValue = { "Bearer $it" },
         defaultModel = "gpt-4o-mini",
-        success = { """{"choices":[{"message":{"content":${gson.toJson(it)}}}]}""" },
-        malformedBody = """{"unexpected":true}""",
-        malformedMessage = "missing 'choices'"
-      ),
-      Provider(
-        name = "DeepSeek",
-        create = { DeepSeekAdapter(baseUrl = it) },
-        path = { "/v1/chat/completions" },
-        authHeader = "Authorization",
-        authValue = { "Bearer $it" },
-        defaultModel = "deepseek-chat",
         success = { """{"choices":[{"message":{"content":${gson.toJson(it)}}}]}""" },
         malformedBody = """{"unexpected":true}""",
         malformedMessage = "missing 'choices'"

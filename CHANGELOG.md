@@ -19,6 +19,9 @@
 - The rule that logging the same food twice keeps both entries (only an explicit AI update replaces a meal) now lives in a use case with regression tests.
 - Releases are no longer published on every push to `main`.
 
+### Removed
+- DeepSeek support. A saved profile that used it moves to Gemini on first launch and its stored key is deleted; add a Gemini, OpenAI or Claude key in Profile.
+
 ### Fixed
 - Analytics and the history day dialog no longer report creatine as always taken; they read the stored value.
 - CSV export can no longer inject spreadsheet formulas from a food name.
