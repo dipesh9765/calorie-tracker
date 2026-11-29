@@ -48,7 +48,7 @@ class ProposalReviewer(private val planner: GoalPlanner = GoalPlanner()) {
     val gap = abs(calories - formula.targetCalories) / formula.targetCalories.toFloat()
     if (gap > MAX_DEVIATION) {
       warnings +=
-        "These calories are ${(gap * 100).roundToInt()}% away from the standard formula " +
+        "These calories are ${(gap * PERCENT).roundToInt()}% away from the standard formula " +
           "(${formula.targetCalories} kcal). Check that your activity and goal are right."
     }
     return ProposalReview(formula, calories, warnings)
@@ -56,6 +56,7 @@ class ProposalReviewer(private val planner: GoalPlanner = GoalPlanner()) {
 
   private companion object {
     const val MAX_DEVIATION = 0.15f
+    const val PERCENT = 100
     const val DEFAULT_AGE = 30
   }
 }

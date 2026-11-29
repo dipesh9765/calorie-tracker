@@ -16,6 +16,7 @@ import com.calorietracker.app.domain.util.parseIsoDate
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.time.LocalDate
 
 /** Everything the dietitian needs to know that isn't in the chat itself. */
 data class DietitianContext(
@@ -190,31 +191,20 @@ object DietitianReplyParser {
    * out of range, so a half-formed answer never reaches the Apply button.
    */
   private fun parseProposal(obj: JsonObject, todayIso: String): ProfileProposal? {
-    val p = obj.get("profile")?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
-    val today = parseIsoDate(todayIso) ?: return null
-
-    val dob =
-      p.str("dateOfBirth")?.takeIf { ageOn(it, today)?.let { a -> a in MIN_AGE..MAX_AGE } == true }
-        ?: return null
-    val gender =
-      when (p.str("gender")?.lowercase()?.firstOrNull()) {
-        'm' -> "Male"
-        'f' -> "Female"
-        else -> return null
-      }
-    val height = p.numOrNull("heightCm")?.takeIf { it in 100f..250f } ?: return null
-    val weight = p.numOrNull("weightKg")?.takeIf { it in 30f..300f } ?: return null
-    val calories = p.numOrNull("calories")?.toInt()?.takeIf { it in 800..6000 } ?: return null
-    val protein = p.numOrNull("proteinGrams")?.takeIf { it in 20f..400f } ?: return null
+    val p = obj.get("profile")?.takeIf { it.isJsonObject }?.asJsonObject
+    val today = parseIsoDate(todayIso)
+    val body = if (p != null && today != null) parseBody(p, today) else null
+    val targets = if (p != null && body != null) parseTargets(p, body.weightKg) else null
+    if (p == null || body == null || targets == null) return null
 
     val goal = GoalType.fromName(p.str("goalType")?.uppercase().orEmpty())
-    val derived = MacroTargets.from(calories, protein)
     return ProfileProposal(
-      dateOfBirth = dob,
-      gender = gender,
-      heightCm = height,
-      weightKg = weight,
-      targetWeightKg = p.numOrNull("targetWeightKg")?.takeIf { it in 30f..300f } ?: weight,
+      dateOfBirth = body.dateOfBirth,
+      gender = body.gender,
+      heightCm = body.heightCm,
+      weightKg = body.weightKg,
+      targetWeightKg =
+        p.numOrNull("targetWeightKg")?.takeIf { it in Limits.WEIGHT_KG } ?: body.weightKg,
       activityLevel = ActivityLevel.fromName(p.str("activityLevel")?.uppercase().orEmpty()).name,
       goalType = goal.name,
       weeklyRateKg =
@@ -222,20 +212,86 @@ object DietitianReplyParser {
         else (p.numOrNull("weeklyRateKg") ?: DEFAULT_RATE).coerceIn(0f, MAX_RATE),
       cuisine = p.str("cuisine") ?: "Indian",
       dietType = p.str("dietType") ?: "No restriction",
+      calories = targets.calories,
+      proteinGrams = targets.proteinGrams,
+      carbsGrams = targets.carbsGrams,
+      fatGrams = targets.fatGrams,
+      waterLiters = targets.waterLiters,
+      creatineGrams = targets.creatineGrams
+    )
+  }
+
+  private class Body(
+    val dateOfBirth: String,
+    val gender: String,
+    val heightCm: Float,
+    val weightKg: Float
+  )
+
+  private class Targets(
+    val calories: Int,
+    val proteinGrams: Float,
+    val carbsGrams: Float,
+    val fatGrams: Float,
+    val waterLiters: Float,
+    val creatineGrams: Float
+  )
+
+  /** Who the client is: all four values are required and must be plausible. */
+  private fun parseBody(p: JsonObject, today: LocalDate): Body? {
+    val dob = p.str("dateOfBirth")?.takeIf { isPlausibleAge(it, today) }
+    val gender = parseGender(p.str("gender"))
+    val height = p.numOrNull("heightCm")?.takeIf { it in Limits.HEIGHT_CM }
+    val weight = p.numOrNull("weightKg")?.takeIf { it in Limits.WEIGHT_KG }
+    if (dob == null || gender == null) return null
+    if (height == null || weight == null) return null
+    return Body(dob, gender, height, weight)
+  }
+
+  /** Calories and protein are required; the rest is derived when missing or out of range. */
+  private fun parseTargets(p: JsonObject, weightKg: Float): Targets? {
+    val calories = p.numOrNull("calories")?.toInt()?.takeIf { it in Limits.CALORIES }
+    val protein = p.numOrNull("proteinGrams")?.takeIf { it in Limits.PROTEIN_G }
+    if (calories == null || protein == null) return null
+    val derived = MacroTargets.from(calories, protein)
+    return Targets(
       calories = calories,
       proteinGrams = protein,
-      carbsGrams = p.numOrNull("carbsGrams")?.takeIf { it in 0f..800f } ?: derived.carbsGrams,
-      fatGrams = p.numOrNull("fatGrams")?.takeIf { it in 10f..300f } ?: derived.fatGrams,
-      waterLiters = p.numOrNull("waterLiters")?.takeIf { it in 0.5f..8f } ?: (weight * 0.035f),
-      creatineGrams = p.numOrNull("creatineGrams")?.takeIf { it in 0f..20f } ?: 0f
+      carbsGrams = p.numOrNull("carbsGrams")?.takeIf { it in Limits.CARBS_G } ?: derived.carbsGrams,
+      fatGrams = p.numOrNull("fatGrams")?.takeIf { it in Limits.FAT_G } ?: derived.fatGrams,
+      waterLiters =
+        p.numOrNull("waterLiters")?.takeIf { it in Limits.WATER_L } ?: (weightKg * WATER_L_PER_KG),
+      creatineGrams = p.numOrNull("creatineGrams")?.takeIf { it in Limits.CREATINE_G } ?: 0f
     )
+  }
+
+  private fun isPlausibleAge(dateOfBirthIso: String, today: LocalDate): Boolean =
+    ageOn(dateOfBirthIso, today)?.let { it in Limits.AGE_YEARS } == true
+
+  private fun parseGender(raw: String?): String? =
+    when (raw?.lowercase()?.firstOrNull()) {
+      'm' -> "Male"
+      'f' -> "Female"
+      else -> null
+    }
+
+  /** Plausible ranges for a proposal; anything outside is treated as a model mistake. */
+  private object Limits {
+    val AGE_YEARS = 12..100
+    val HEIGHT_CM = 100f..250f
+    val WEIGHT_KG = 30f..300f
+    val CALORIES = 800..6000
+    val PROTEIN_G = 20f..400f
+    val CARBS_G = 0f..800f
+    val FAT_G = 10f..300f
+    val WATER_L = 0.5f..8f
+    val CREATINE_G = 0f..20f
   }
 
   private const val INCOMPLETE_PROPOSAL =
     "I need a few more details before I can suggest targets. Could you confirm your date of " +
       "birth, height and weight?"
-  private const val MIN_AGE = 12
-  private const val MAX_AGE = 100
+  private const val WATER_L_PER_KG = 0.035f
   private const val DEFAULT_RATE = 0.5f
   private const val MAX_RATE = 1.0f
 
