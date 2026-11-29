@@ -17,12 +17,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.data.local.WeightEntity
+import com.calorietracker.app.data.model.TargetsSource
 import com.calorietracker.app.data.model.UserProfile
 import com.calorietracker.app.domain.usecase.ActivityLevel
 import com.calorietracker.app.domain.usecase.GoalPlanner
 import com.calorietracker.app.domain.usecase.GoalType
 import com.calorietracker.app.domain.usecase.PlanInput
+import com.calorietracker.app.domain.util.ageOn
+import com.calorietracker.app.domain.util.parseIsoDate
 import com.calorietracker.app.ui.theme.*
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 private val DIET_TYPES =
   listOf("No restriction", "Vegetarian", "Eggetarian", "Vegan", "Pescatarian", "Jain")
@@ -33,14 +39,18 @@ private val planner = GoalPlanner()
  * Editable body metrics and goal. Shows the generated calorie, protein and water targets live as
  * the user types; "Save & apply" writes them to the profile (optionally overridden by hand).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileDetailsCard(
   profile: UserProfile,
   weightHistory: List<WeightEntity>,
-  onSave: (UserProfile) -> Unit
+  onSave: (UserProfile) -> Unit,
+  onSetupWithDietitian: () -> Unit
 ) {
   var name by remember(profile) { mutableStateOf(profile.name) }
-  var age by remember(profile) { mutableStateOf(profile.age.toString()) }
+  var dob by remember(profile) { mutableStateOf(profile.dateOfBirth) }
+  var showDobPicker by remember { mutableStateOf(false) }
+  var keepAiTargets by remember(profile) { mutableStateOf(profile.source == TargetsSource.AI) }
   var gender by remember(profile) { mutableStateOf(profile.gender) }
   var height by remember(profile) { mutableStateOf(trimZero(profile.heightCm)) }
   var weight by remember(profile) { mutableStateOf(trimZero(profile.weightKg)) }
@@ -51,12 +61,14 @@ fun ProfileDetailsCard(
     remember(profile) { mutableStateOf(ActivityLevel.fromName(profile.activityLevel)) }
   var cuisine by remember(profile) { mutableStateOf(profile.cuisine) }
   var diet by remember(profile) { mutableStateOf(profile.dietType) }
-  var manual by remember(profile) { mutableStateOf(false) }
+  var manual by remember(profile) { mutableStateOf(profile.source == TargetsSource.MANUAL) }
   var manualCalories by remember(profile) { mutableStateOf(profile.targetDailyCalories.toString()) }
   var manualProtein by
     remember(profile) { mutableStateOf(profile.targetDailyProteinGrams.toInt().toString()) }
 
-  val ageV = age.toIntOrNull()?.takeIf { it in 12..100 }
+  val today = remember { LocalDate.now() }
+  // Profiles saved before date of birth existed keep their stored age until a date is picked.
+  val ageV = (if (dob.isBlank()) profile.age else ageOn(dob, today))?.takeIf { it in 12..100 }
   val heightV = height.toFloatOrNull()?.takeIf { it in 100f..250f }
   val weightV = weight.toFloatOrNull()?.takeIf { it in 30f..300f }
   val targetV = targetWeight.toFloatOrNull()?.takeIf { it in 30f..300f }
@@ -73,6 +85,32 @@ fun ProfileDetailsCard(
   val manualPro = manualProtein.toFloatOrNull()?.takeIf { it in 20f..400f }
   val canSave = valid && (!manual || (manualCal != null && manualPro != null))
 
+  if (showDobPicker) {
+    val pickerState =
+      rememberDatePickerState(
+        initialSelectedDateMillis =
+          parseIsoDate(dob)?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+      )
+    DatePickerDialog(
+      onDismissRequest = { showDobPicker = false },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            pickerState.selectedDateMillis?.let {
+              dob = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()
+            }
+            showDobPicker = false
+          }
+        ) {
+          Text("OK")
+        }
+      },
+      dismissButton = { TextButton(onClick = { showDobPicker = false }) { Text("Cancel") } }
+    ) {
+      DatePicker(state = pickerState)
+    }
+  }
+
   Card(
     colors = CardDefaults.cardColors(containerColor = SurfaceCard),
     shape = RoundedCornerShape(16.dp),
@@ -86,8 +124,8 @@ fun ProfileDetailsCard(
           Text("About you", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
           Text(
             if (profile.profileConfigured)
-              "Update these any time and your targets are recalculated."
-            else "Fill this in once so your targets and your dietitian fit you.",
+              "Edit any detail. The dietitian can also update these in chat."
+            else "Let your dietitian fill this in from a short chat, or enter it yourself.",
             color = TextSecondary,
             fontSize = 12.sp
           )
@@ -104,15 +142,24 @@ fun ProfileDetailsCard(
       )
 
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField(
-          "Age",
-          age,
-          { age = it },
-          ageV == null,
-          Modifier.weight(1f),
-          KeyboardType.Number
-        )
+        OutlinedButton(
+          onClick = { showDobPicker = true },
+          modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+        ) {
+          Text(
+            if (dob.isBlank()) "Date of birth" else "Born $dob",
+            color = if (ageV == null) AccentOrange else Color.White,
+            fontSize = 13.sp
+          )
+        }
         NumberField("Height (cm)", height, { height = it }, heightV == null, Modifier.weight(1f))
+      }
+      if (ageV != null) {
+        Text(
+          "Age $ageV" + if (dob.isBlank()) ". Pick your date of birth for an exact age." else "",
+          color = TextSecondary,
+          fontSize = 12.sp
+        )
       }
       ChipRow {
         listOf("Male", "Female").forEach { g ->
@@ -179,66 +226,96 @@ fun ProfileDetailsCard(
 
       HorizontalDivider(color = SurfaceDark)
 
-      if (plan != null) {
+      if (keepAiTargets) {
         Text(
-          "Your daily targets",
+          "Targets from your dietitian",
           color = Color.White,
           fontWeight = FontWeight.Bold,
           fontSize = 15.sp
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-          Stat(
-            "Calories",
-            "${if (manual && manualCal != null) manualCal else plan.targetCalories}",
-            "kcal",
-            AccentEmerald
-          )
-          Stat(
-            "Protein",
-            "${if (manual && manualPro != null) manualPro.toInt() else plan.proteinGrams.toInt()}",
-            "g",
-            PrimaryBlue
-          )
-          Stat("Water", "${plan.waterLiters}", "L", AccentPurple)
+          Stat("Calories", "${profile.targetDailyCalories}", "kcal", AccentEmerald)
+          Stat("Protein", "${profile.targetDailyProteinGrams.toInt()}", "g", PrimaryBlue)
+          Stat("Water", "${profile.targetWaterLiters}", "L", AccentPurple)
         }
+        val macros = profile.macroTargets()
         Text(
-          "BMR ${plan.bmr} kcal · Maintenance ${plan.tdee} kcal" +
-            (plan.weeksToGoal?.let { " · about $it weeks to goal" } ?: ""),
+          "Carbs ${macros.carbsGrams.toInt()} g · Fat ${macros.fatGrams.toInt()} g",
           color = TextSecondary,
           fontSize = 12.sp
         )
-        plan.warnings.forEach { Text("• $it", color = AccentOrange, fontSize = 12.sp) }
-      } else {
         Text(
-          "Enter valid age, height and weights to see your targets.",
-          color = AccentOrange,
-          fontSize = 13.sp
+          "Worked out from your answers in chat. Your other details can change and these stay " +
+            "the same until you redo the interview.",
+          color = TextSecondary,
+          fontSize = 12.sp
         )
-      }
-
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(checked = manual, onCheckedChange = { manual = it })
-        Spacer(Modifier.width(8.dp))
-        Text("Set calories and protein myself", color = TextSecondary, fontSize = 13.sp)
-      }
-      if (manual) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          NumberField(
-            "Calories",
-            manualCalories,
-            { manualCalories = it },
-            manualCal == null,
-            Modifier.weight(1f),
-            KeyboardType.Number
+          OutlinedButton(onClick = onSetupWithDietitian) { Text("Redo with dietitian") }
+          TextButton(onClick = { keepAiTargets = false }) { Text("Use the formula instead") }
+        }
+      } else {
+        if (plan != null) {
+          Text(
+            "Your daily targets",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp
           )
-          NumberField(
-            "Protein (g)",
-            manualProtein,
-            { manualProtein = it },
-            manualPro == null,
-            Modifier.weight(1f),
-            KeyboardType.Number
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Stat(
+              "Calories",
+              "${if (manual && manualCal != null) manualCal else plan.targetCalories}",
+              "kcal",
+              AccentEmerald
+            )
+            Stat(
+              "Protein",
+              "${if (manual && manualPro != null) manualPro.toInt() else plan.proteinGrams.toInt()}",
+              "g",
+              PrimaryBlue
+            )
+            Stat("Water", "${plan.waterLiters}", "L", AccentPurple)
+          }
+          Text(
+            "BMR ${plan.bmr} kcal · Maintenance ${plan.tdee} kcal" +
+              (plan.weeksToGoal?.let { " · about $it weeks to goal" } ?: ""),
+            color = TextSecondary,
+            fontSize = 12.sp
           )
+          plan.warnings.forEach { Text("• $it", color = AccentOrange, fontSize = 12.sp) }
+        } else {
+          Text(
+            "Enter valid age, height and weights to see your targets.",
+            color = AccentOrange,
+            fontSize = 13.sp
+          )
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Switch(checked = manual, onCheckedChange = { manual = it })
+          Spacer(Modifier.width(8.dp))
+          Text("Set calories and protein myself", color = TextSecondary, fontSize = 13.sp)
+        }
+        if (manual) {
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberField(
+              "Calories",
+              manualCalories,
+              { manualCalories = it },
+              manualCal == null,
+              Modifier.weight(1f),
+              KeyboardType.Number
+            )
+            NumberField(
+              "Protein (g)",
+              manualProtein,
+              { manualProtein = it },
+              manualPro == null,
+              Modifier.weight(1f),
+              KeyboardType.Number
+            )
+          }
         }
       }
 
@@ -248,6 +325,7 @@ fun ProfileDetailsCard(
           onSave(
             profile.copy(
               name = name.trim(),
+              dateOfBirth = dob,
               age = ageV!!,
               gender = gender,
               heightCm = heightV!!,
@@ -260,9 +338,27 @@ fun ProfileDetailsCard(
               dietType = diet,
               bmrCalories = p.bmr,
               tdeeMaintenanceCalories = p.tdee,
-              targetDailyCalories = if (manual) manualCal!! else p.targetCalories,
-              targetDailyProteinGrams = if (manual) manualPro!! else p.proteinGrams,
-              targetWaterLiters = p.waterLiters,
+              targetDailyCalories =
+                when {
+                  keepAiTargets -> profile.targetDailyCalories
+                  manual -> manualCal!!
+                  else -> p.targetCalories
+                },
+              targetDailyProteinGrams =
+                when {
+                  keepAiTargets -> profile.targetDailyProteinGrams
+                  manual -> manualPro!!
+                  else -> p.proteinGrams
+                },
+              targetWaterLiters = if (keepAiTargets) profile.targetWaterLiters else p.waterLiters,
+              targetDailyCarbsGrams = if (keepAiTargets) profile.targetDailyCarbsGrams else 0f,
+              targetDailyFatGrams = if (keepAiTargets) profile.targetDailyFatGrams else 0f,
+              targetsSource =
+                when {
+                  keepAiTargets -> TargetsSource.AI
+                  manual -> TargetsSource.MANUAL
+                  else -> TargetsSource.FORMULA
+                }.name,
               profileConfigured = true
             )
           )

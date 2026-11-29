@@ -158,10 +158,11 @@ class GeminiAdapter(
         )
     }
 
-  private companion object {
-    const val PROVIDER = "Gemini"
+  companion object {
+    private const val PROVIDER = "Gemini"
+    /** Model used when the user has not chosen one. */
     const val DEFAULT_MODEL = "gemini-3.8-flash"
-    const val FALLBACK_MODEL = "gemini-3.6-flash"
-    val NOT_FOUND_MARKERS = listOf("404", "not found", "NOT_FOUND")
+    private const val FALLBACK_MODEL = "gemini-3.6-flash"
+    private val NOT_FOUND_MARKERS = listOf("404", "not found", "NOT_FOUND")
   }
 }

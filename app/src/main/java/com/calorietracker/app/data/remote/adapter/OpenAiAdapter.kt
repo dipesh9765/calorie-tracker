@@ -126,9 +126,10 @@ class OpenAiAdapter(
         ?.asString ?: throw ProviderResponseException("OpenAI returned no content.")
     }
 
-  private companion object {
-    const val PROVIDER = "OpenAI"
+  companion object {
+    private const val PROVIDER = "OpenAI"
+    /** Model used when the user has not chosen one. */
     const val DEFAULT_MODEL = "gpt-6-luna"
-    val RESPONSE_FORMAT = MealResponseSchema.forOpenAi()
+    private val RESPONSE_FORMAT = MealResponseSchema.forOpenAi()
   }
 }

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
@@ -34,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.domain.model.ChatImage
 import com.calorietracker.app.domain.model.ChatRole
+import com.calorietracker.app.domain.model.ProfileProposal
+import com.calorietracker.app.domain.usecase.ProposalReview
 import com.calorietracker.app.presentation.ChatMessageUi
 import com.calorietracker.app.presentation.MealCardState
 import com.calorietracker.app.ui.theme.*
@@ -54,6 +57,8 @@ fun DietitianChatScreen(
   onPickFromGallery: () -> Unit,
   onClearImage: () -> Unit,
   onSaveMeal: (Long) -> Unit,
+  onApplyProposal: (Long) -> Unit,
+  onStartSetup: () -> Unit,
   onOpenMemory: () -> Unit,
   onNewChat: () -> Unit
 ) {
@@ -76,6 +81,13 @@ fun DietitianChatScreen(
       Column(modifier = Modifier.weight(1f)) {
         Text("Your Dietitian", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         Text("Ask, log meals, send photos", color = TextSecondary, fontSize = 12.sp)
+      }
+      IconButton(onClick = onStartSetup, enabled = !isLoading) {
+        Icon(
+          Icons.Default.Person,
+          contentDescription = "Set up my profile with the dietitian",
+          tint = AccentEmerald
+        )
       }
       IconButton(onClick = onOpenMemory) {
         Icon(Icons.Default.Psychology, contentDescription = "Memory", tint = AccentPurple)
@@ -110,7 +122,11 @@ fun DietitianChatScreen(
         item { EmptyState(userName = userName) }
       }
       items(messages, key = { it.id }) { msg ->
-        MessageBubble(msg = msg, onSaveMeal = { onSaveMeal(msg.id) })
+        MessageBubble(
+          msg = msg,
+          onSaveMeal = { onSaveMeal(msg.id) },
+          onApplyProposal = { onApplyProposal(msg.id) }
+        )
       }
       if (isLoading) {
         item {
@@ -250,7 +266,11 @@ private fun EmptyState(userName: String) {
 }
 
 @Composable
-private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit) {
+private fun MessageBubble(
+  msg: ChatMessageUi,
+  onSaveMeal: () -> Unit,
+  onApplyProposal: () -> Unit
+) {
   val isUser = msg.role == ChatRole.USER
   Column(
     modifier = Modifier.fillMaxWidth(),
@@ -331,6 +351,12 @@ private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit) {
       }
     }
 
+    val proposal = msg.proposal
+    val review = msg.proposalReview
+    if (proposal != null && review != null) {
+      ProposalCard(proposal, review, msg.proposalState, onApplyProposal)
+    }
+
     msg.memoryNotes.forEach { note ->
       Row(
         modifier =
@@ -347,6 +373,59 @@ private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit) {
         )
         Spacer(Modifier.width(6.dp))
         Text(note, color = AccentPurple, fontSize = 12.sp)
+      }
+    }
+  }
+}
+
+@Composable
+private fun ProposalCard(
+  proposal: ProfileProposal,
+  review: ProposalReview,
+  state: MealCardState,
+  onApply: () -> Unit
+) {
+  Card(
+    colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+    modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(0.92f)
+  ) {
+    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Text("Suggested daily targets", color = TextPrimary, fontWeight = FontWeight.Bold)
+      Text(
+        "${review.calories} kcal",
+        color = AccentEmerald,
+        fontSize = 22.sp,
+        fontWeight = FontWeight.Bold
+      )
+      Text(
+        "Protein ${proposal.proteinGrams.toInt()} g · Carbs ${proposal.carbsGrams.toInt()} g · " +
+          "Fat ${proposal.fatGrams.toInt()} g · Water ${"%.1f".format(proposal.waterLiters)} L",
+        color = TextSecondary,
+        fontSize = 12.sp
+      )
+      Text(
+        "${proposal.gender}, born ${proposal.dateOfBirth}, ${proposal.heightCm.toInt()} cm, " +
+          "${"%.1f".format(proposal.weightKg)} kg",
+        color = TextSecondary,
+        fontSize = 12.sp
+      )
+      review.warnings.forEach { Text("• $it", color = AccentOrange, fontSize = 12.sp) }
+      Spacer(Modifier.height(4.dp))
+      when (state) {
+        MealCardState.PENDING -> {
+          Button(onClick = onApply, modifier = Modifier.fillMaxWidth()) {
+            Text("Apply to my profile")
+          }
+          Text(
+            "Not right? Tell me what to change.",
+            color = TextSecondary,
+            fontSize = 12.sp
+          )
+        }
+        MealCardState.SAVED ->
+          Text("✓ Applied to your profile", color = AccentEmerald, fontSize = 13.sp)
+        MealCardState.SUPERSEDED ->
+          Text("Replaced by a newer suggestion", color = TextSecondary, fontSize = 13.sp)
       }
     }
   }

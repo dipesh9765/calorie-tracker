@@ -24,6 +24,7 @@ fun ProfileScreen(
   userProfile: UserProfile,
   weightHistory: List<WeightEntity>,
   onSaveProfile: (UserProfile) -> Unit,
+  onSetupWithDietitian: () -> Unit,
   onExportJson: () -> Unit,
   onExportCsv: () -> Unit
 ) {
@@ -58,7 +59,8 @@ fun ProfileScreen(
       ProfileDetailsCard(
         profile = userProfile,
         weightHistory = weightHistory,
-        onSave = onSaveProfile
+        onSave = onSaveProfile,
+        onSetupWithDietitian = onSetupWithDietitian
       )
     }
 

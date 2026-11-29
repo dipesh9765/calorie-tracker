@@ -4,10 +4,23 @@ import com.calorietracker.app.data.remote.adapter.ClaudeAdapter
 import com.calorietracker.app.data.remote.adapter.GeminiAdapter
 import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
 import com.calorietracker.app.domain.model.AiProviderType
+import com.calorietracker.app.domain.model.MacroTargets
+import com.calorietracker.app.domain.util.ageOn
+import java.time.LocalDate
+
+/** Where the daily targets came from; decides whether a weight change recalculates them. */
+enum class TargetsSource {
+  FORMULA,
+  AI,
+  MANUAL
+}
 
 data class UserProfile(
   val name: String = "",
+  /** Only used until [dateOfBirth] is set (profiles saved before date of birth existed). */
   val age: Int = 30,
+  /** ISO `YYYY-MM-DD`, or blank when unknown. Use [ageYears] for calculations. */
+  val dateOfBirth: String = "",
   val gender: String = "Male",
   val heightCm: Float = 170f,
   val weightKg: Float = 70f,
@@ -35,8 +48,27 @@ data class UserProfile(
   val targetDailyCalories: Int = 2000,
   val targetDailyProteinGrams: Float = 110f,
   val targetDailyCreatineGrams: Float = 5f,
-  val targetWaterLiters: Float = 2.5f
+  val targetWaterLiters: Float = 2.5f,
+  /** 0 means "derive from calories and protein" (see [macroTargets]). */
+  val targetDailyCarbsGrams: Float = 0f,
+  val targetDailyFatGrams: Float = 0f,
+  /** A [TargetsSource] name. */
+  val targetsSource: String = TargetsSource.FORMULA.name
 ) {
+  /** Age in whole years from the date of birth, falling back to the stored [age]. */
+  fun ageYears(today: LocalDate): Int = ageOn(dateOfBirth, today) ?: age
+
+  val source: TargetsSource
+    get() = TargetsSource.entries.find { it.name == targetsSource } ?: TargetsSource.FORMULA
+
+  /** Carb and fat goals: the stored ones when set, otherwise derived from calories and protein. */
+  fun macroTargets(): MacroTargets =
+    if (targetDailyCarbsGrams > 0f && targetDailyFatGrams > 0f) {
+      MacroTargets(targetDailyCarbsGrams, targetDailyFatGrams)
+    } else {
+      MacroTargets.from(targetDailyCalories, targetDailyProteinGrams)
+    }
+
   /** Name for greetings and prompts when the user hasn't entered one yet. */
   val displayName: String
     get() = name.trim().ifBlank { "there" }

@@ -3,12 +3,16 @@ package com.calorietracker.app.data.repository
 import com.calorietracker.app.data.local.MemoryEntity
 import com.calorietracker.app.data.model.UserProfile
 import com.calorietracker.app.domain.model.DietitianReply
+import com.calorietracker.app.domain.model.MacroTargets
 import com.calorietracker.app.domain.model.Meal
 import com.calorietracker.app.domain.model.MemoryOp
 import com.calorietracker.app.domain.model.MemoryUpdate
+import com.calorietracker.app.domain.model.ProfileProposal
 import com.calorietracker.app.domain.model.ReplyStatus
 import com.calorietracker.app.domain.usecase.ActivityLevel
 import com.calorietracker.app.domain.usecase.GoalType
+import com.calorietracker.app.domain.util.ageOn
+import com.calorietracker.app.domain.util.parseIsoDate
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -24,18 +28,21 @@ data class DietitianContext(
   val yesterdaySummary: String,
   /** One line per day for the last 7 days, oldest first. */
   val weekSummary: String = "No data yet.",
-  val weightTrend: String = "No weigh-ins logged."
+  val weightTrend: String = "No weigh-ins logged.",
+  /** True while the user is being interviewed to build their profile and targets. */
+  val interview: Boolean = false
 )
 
 object DietitianPrompt {
 
   fun build(ctx: DietitianContext): String {
+    if (ctx.interview) return ProfileInterviewPrompt.build(ctx)
     val p = ctx.profile
     return """
       You are ${p.displayName}'s personal dietitian, chatting with them inside a calorie-tracking app. You are warm, practical and direct, like a good human dietitian who knows this client well. You are NOT a generic AI assistant: always apply what you know about this person.
 
       CLIENT PROFILE
-      - ${p.displayName}, ${p.age} y, ${p.gender}, ${p.heightCm} cm, ${p.weightKg} kg, goal: ${GoalType.fromName(p.goalType).label.lowercase()} to ${p.targetWeightKg} kg
+      - ${p.displayName}, ${p.ageYears(java.time.LocalDate.parse(ctx.todayIso))} y, ${p.gender}, ${p.heightCm} cm, ${p.weightKg} kg, goal: ${GoalType.fromName(p.goalType).label.lowercase()} to ${p.targetWeightKg} kg
       - Activity: ${ActivityLevel.fromName(p.activityLevel).description}
       - Usual cuisine: ${p.cuisine}. Diet: ${p.dietType}.
       - Daily targets: ${p.targetDailyCalories} kcal, ${p.targetDailyProteinGrams.toInt()} g protein, ${p.targetWaterLiters} L water (maintenance ${p.tdeeMaintenanceCalories} kcal)
@@ -128,38 +135,110 @@ object DietitianReplyParser {
     if (status == ReplyStatus.ASK && questions.isEmpty() && message.isBlank())
       status = ReplyStatus.CHAT
 
-    val updates =
-      obj
-        .get("memoryUpdates")
-        ?.takeIf { it.isJsonArray }
-        ?.asJsonArray
-        ?.mapNotNull { el ->
-          val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
-          val op =
-            runCatching { MemoryOp.valueOf(o.str("op")?.uppercase() ?: "") }.getOrNull()
-              ?: return@mapNotNull null
-          MemoryUpdate(
-            op = op,
-            id =
-              o.get("id")
-                ?.takeIf { it.isJsonPrimitive }
-                ?.let { runCatching { it.asDouble.toLong() }.getOrNull() },
-            category = o.str("category") ?: "Other",
-            content = o.str("content").orEmpty()
-          )
-        } ?: emptyList()
+    val updates = parseMemoryUpdates(obj)
 
     val weight = obj.num("weightKg").toFloat().takeIf { it in 30f..300f }
 
+    // A PROPOSAL needs a complete, in-range profile; otherwise it is just conversation.
+    var proposal: ProfileProposal? = null
+    if (obj.str("status")?.uppercase() == "PROPOSAL") {
+      proposal = parseProposal(obj, todayIso)
+      status = if (proposal == null) ReplyStatus.CHAT else ReplyStatus.PROPOSAL
+    }
+
     return DietitianReply(
       status = status,
-      message = message.ifBlank { if (status == ReplyStatus.FINAL) "Here's my estimate." else "" },
+      message =
+        message.ifBlank {
+          when (status) {
+            ReplyStatus.FINAL -> "Here's my estimate."
+            ReplyStatus.PROPOSAL -> "Here are the targets I suggest."
+            else ->
+              if (obj.str("status")?.uppercase() == "PROPOSAL") INCOMPLETE_PROPOSAL else ""
+          }
+        },
       questions = if (status == ReplyStatus.ASK) questions else emptyList(),
       meal = if (status == ReplyStatus.FINAL) meal else null,
       memoryUpdates = updates,
-      weightKg = weight
+      weightKg = weight,
+      profile = proposal
     )
   }
+
+  private fun parseMemoryUpdates(obj: JsonObject): List<MemoryUpdate> =
+    obj
+      .get("memoryUpdates")
+      ?.takeIf { it.isJsonArray }
+      ?.asJsonArray
+      ?.mapNotNull { el ->
+        val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+        val op =
+          runCatching { MemoryOp.valueOf(o.str("op")?.uppercase() ?: "") }.getOrNull()
+            ?: return@mapNotNull null
+        MemoryUpdate(
+          op = op,
+          id =
+            o.get("id")
+              ?.takeIf { it.isJsonPrimitive }
+              ?.let { runCatching { it.asDouble.toLong() }.getOrNull() },
+          category = o.str("category") ?: "Other",
+          content = o.str("content").orEmpty()
+        )
+      } ?: emptyList()
+
+  /**
+   * Reads the "profile" object of a PROPOSAL. Returns null when anything essential is missing or
+   * out of range, so a half-formed answer never reaches the Apply button.
+   */
+  private fun parseProposal(obj: JsonObject, todayIso: String): ProfileProposal? {
+    val p = obj.get("profile")?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+    val today = parseIsoDate(todayIso) ?: return null
+
+    val dob =
+      p.str("dateOfBirth")?.takeIf { ageOn(it, today)?.let { a -> a in MIN_AGE..MAX_AGE } == true }
+        ?: return null
+    val gender =
+      when (p.str("gender")?.lowercase()?.firstOrNull()) {
+        'm' -> "Male"
+        'f' -> "Female"
+        else -> return null
+      }
+    val height = p.numOrNull("heightCm")?.takeIf { it in 100f..250f } ?: return null
+    val weight = p.numOrNull("weightKg")?.takeIf { it in 30f..300f } ?: return null
+    val calories = p.numOrNull("calories")?.toInt()?.takeIf { it in 800..6000 } ?: return null
+    val protein = p.numOrNull("proteinGrams")?.takeIf { it in 20f..400f } ?: return null
+
+    val goal = GoalType.fromName(p.str("goalType")?.uppercase().orEmpty())
+    val derived = MacroTargets.from(calories, protein)
+    return ProfileProposal(
+      dateOfBirth = dob,
+      gender = gender,
+      heightCm = height,
+      weightKg = weight,
+      targetWeightKg = p.numOrNull("targetWeightKg")?.takeIf { it in 30f..300f } ?: weight,
+      activityLevel = ActivityLevel.fromName(p.str("activityLevel")?.uppercase().orEmpty()).name,
+      goalType = goal.name,
+      weeklyRateKg =
+        if (goal == GoalType.MAINTAIN) 0f
+        else (p.numOrNull("weeklyRateKg") ?: DEFAULT_RATE).coerceIn(0f, MAX_RATE),
+      cuisine = p.str("cuisine") ?: "Indian",
+      dietType = p.str("dietType") ?: "No restriction",
+      calories = calories,
+      proteinGrams = protein,
+      carbsGrams = p.numOrNull("carbsGrams")?.takeIf { it in 0f..800f } ?: derived.carbsGrams,
+      fatGrams = p.numOrNull("fatGrams")?.takeIf { it in 10f..300f } ?: derived.fatGrams,
+      waterLiters = p.numOrNull("waterLiters")?.takeIf { it in 0.5f..8f } ?: (weight * 0.035f),
+      creatineGrams = p.numOrNull("creatineGrams")?.takeIf { it in 0f..20f } ?: 0f
+    )
+  }
+
+  private const val INCOMPLETE_PROPOSAL =
+    "I need a few more details before I can suggest targets. Could you confirm your date of " +
+      "birth, height and weight?"
+  private const val MIN_AGE = 12
+  private const val MAX_AGE = 100
+  private const val DEFAULT_RATE = 0.5f
+  private const val MAX_RATE = 1.0f
 
   private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 
@@ -177,6 +256,12 @@ object DietitianReplyParser {
       ?.asString
       ?.trim()
       ?.takeIf { it.isNotEmpty() && it != "null" }
+
+  private fun JsonObject.numOrNull(key: String): Float? =
+    get(key)
+      ?.takeIf { it.isJsonPrimitive }
+      ?.let { e: JsonElement -> runCatching { e.asDouble }.getOrNull() ?: e.asString.toDoubleOrNull() }
+      ?.toFloat()
 
   private fun JsonObject.num(key: String): Double =
     get(key)

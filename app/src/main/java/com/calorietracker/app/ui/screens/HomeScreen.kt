@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.calorietracker.app.domain.model.MacroTargets
 import com.calorietracker.app.domain.model.Meal
 import com.calorietracker.app.presentation.home.HomeUiEvent
 import com.calorietracker.app.presentation.home.HomeUiState
@@ -43,8 +42,13 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
   val coachAdvice = state.coachAdvice
   val isLoadingAi = state.isLoadingAi
   val macroTargets =
-    remember(userProfile.targetDailyCalories, userProfile.targetDailyProteinGrams) {
-      MacroTargets.from(userProfile.targetDailyCalories, userProfile.targetDailyProteinGrams)
+    remember(
+      userProfile.targetDailyCalories,
+      userProfile.targetDailyProteinGrams,
+      userProfile.targetDailyCarbsGrams,
+      userProfile.targetDailyFatGrams
+    ) {
+      userProfile.macroTargets()
     }
   var mealInputText by remember { mutableStateOf("") }
   var mealPendingDelete by remember { mutableStateOf<Meal?>(null) }

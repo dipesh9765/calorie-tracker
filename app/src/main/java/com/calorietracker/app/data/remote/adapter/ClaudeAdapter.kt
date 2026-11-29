@@ -114,10 +114,11 @@ class ClaudeAdapter(
         ?.asString ?: throw ProviderResponseException("Claude returned no text content.")
     }
 
-  private companion object {
-    const val PROVIDER = "Claude"
+  companion object {
+    private const val PROVIDER = "Claude"
+    /** Model used when the user has not chosen one. */
     const val DEFAULT_MODEL = "claude-sonnet-5-5"
-    const val ANTHROPIC_VERSION = "2023-06-01"
-    const val MEAL_MAX_TOKENS = 1000
+    private const val ANTHROPIC_VERSION = "2023-06-01"
+    private const val MEAL_MAX_TOKENS = 1000
   }
 }
