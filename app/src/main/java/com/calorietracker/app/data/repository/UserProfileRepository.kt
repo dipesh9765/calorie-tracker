@@ -3,6 +3,9 @@ package com.calorietracker.app.data.repository
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.calorietracker.app.data.model.UserProfile
+import com.calorietracker.app.data.remote.adapter.ClaudeAdapter
+import com.calorietracker.app.data.remote.adapter.GeminiAdapter
+import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
 import com.calorietracker.app.data.security.SecretCipher
 import com.calorietracker.app.domain.model.AiProviderType
 import com.calorietracker.app.domain.repository.IUserProfileRepository
@@ -42,7 +45,7 @@ constructor(
   }
 
   private fun load(): UserProfile {
-    val stored = parseStored() ?: return UserProfile()
+    val stored = parseStored()?.let(::upgradeOldDefaultModels) ?: return UserProfile()
     val hasLegacyKeys = SECRETS.any { it.get(stored).isNotBlank() }
     if (hasLegacyKeys) {
       // Pre-encryption data: move the keys into encrypted storage and drop them from the JSON.
@@ -63,6 +66,20 @@ constructor(
     if (!removed) return profile
     return profile.copy(primaryAiProvider = AiProviderType.GEMINI.displayName).also { persist(it) }
   }
+
+  /**
+   * Profiles store the model name, so a newer default never reaches existing users on its own.
+   * A model that still equals a previous default is replaced; any name the user typed is kept.
+   */
+  private fun upgradeOldDefaultModels(profile: UserProfile): UserProfile =
+    profile.copy(
+      geminiModel = upgraded(profile.geminiModel, OLD_GEMINI_MODELS, GeminiAdapter.DEFAULT_MODEL),
+      openAiModel = upgraded(profile.openAiModel, OLD_OPENAI_MODELS, OpenAiAdapter.DEFAULT_MODEL),
+      claudeModel = upgraded(profile.claudeModel, OLD_CLAUDE_MODELS, ClaudeAdapter.DEFAULT_MODEL)
+    )
+
+  private fun upgraded(stored: String, previousDefaults: Set<String>, current: String) =
+    if (stored.trim() in previousDefaults) current else stored
 
   private fun parseStored(): UserProfile? {
     val json = prefs.getString(KEY_PROFILE, null) ?: return null
@@ -105,6 +122,9 @@ constructor(
     private const val KEY_PROFILE = "key_user_profile"
     private const val SECRET_PREFIX = "secret_"
     private const val REMOVED_PROVIDER = "DeepSeek"
+    private val OLD_GEMINI_MODELS = setOf("gemini-3.6-flash", "gemini-3.5-flash")
+    private val OLD_OPENAI_MODELS = setOf("gpt-4o-mini")
+    private val OLD_CLAUDE_MODELS = setOf("claude-3-5-sonnet-20240620")
     private const val REMOVED_DEEPSEEK_SECRET = SECRET_PREFIX + "deepseek"
 
     private val SECRETS =

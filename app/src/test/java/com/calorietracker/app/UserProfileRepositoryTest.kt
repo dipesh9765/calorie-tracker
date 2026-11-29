@@ -1,6 +1,8 @@
 package com.calorietracker.app
 
 import com.calorietracker.app.data.model.UserProfile
+import com.calorietracker.app.data.remote.adapter.GeminiAdapter
+import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
 import com.calorietracker.app.data.repository.UserProfileRepository
 import com.calorietracker.app.data.security.AesGcmCipher
 import com.calorietracker.app.data.security.SecretCipher
@@ -117,6 +119,26 @@ class UserProfileRepositoryTest {
     assertFalse(prefs.data.containsKey("secret_deepseek"))
     assertEquals("Gemini", repository(prefs).profile.value.primaryAiProvider)
   }
+
+  @Test
+  fun `a model that is still an old default moves to the new default but custom names stay`() =
+    runBlocking {
+      val prefs = InMemorySharedPreferences()
+      repository(prefs)
+        .update(
+          UserProfile(
+            geminiModel = "gemini-3.6-flash",
+            openAiModel = "gpt-4o-mini",
+            claudeModel = "my-own-claude-model"
+          )
+        )
+
+      val loaded = repository(prefs).profile.value
+
+      assertEquals(GeminiAdapter.DEFAULT_MODEL, loaded.geminiModel)
+      assertEquals(OpenAiAdapter.DEFAULT_MODEL, loaded.openAiModel)
+      assertEquals("my-own-claude-model", loaded.claudeModel)
+    }
 
   @Test
   fun `a key that cannot be decrypted becomes blank instead of crashing`() = runBlocking {

@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
-/** Concrete adapter implementation for Anthropic Claude API (`claude-3-5-sonnet-20240620`). */
+/** Concrete adapter implementation for Anthropic Claude API (`claude-sonnet-5-5`). */
 class ClaudeAdapter(
   private val client: OkHttpClient =
     OkHttpClient.Builder()
@@ -93,7 +93,7 @@ class ClaudeAdapter(
       }
       val payload =
         JsonObject().apply {
-          addProperty("model", modelName.trim().ifBlank { "claude-3-5-sonnet-20240620" })
+          addProperty("model", modelName.trim().ifBlank { DEFAULT_MODEL })
           addProperty("max_tokens", 1500)
           addProperty("system", systemInstruction)
           add("messages", messages)
@@ -116,7 +116,7 @@ class ClaudeAdapter(
 
   private companion object {
     const val PROVIDER = "Claude"
-    const val DEFAULT_MODEL = "claude-3-5-sonnet-20240620"
+    const val DEFAULT_MODEL = "claude-sonnet-5-5"
     const val ANTHROPIC_VERSION = "2023-06-01"
     const val MEAL_MAX_TOKENS = 1000
   }

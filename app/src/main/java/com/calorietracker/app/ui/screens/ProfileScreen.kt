@@ -127,7 +127,7 @@ fun ProfileScreen(
                   value = geminiModel,
                   onValueChange = { geminiModel = it },
                   label = { Text("Gemini Model Name") },
-                  placeholder = { Text("e.g. gemini-3.6-flash, gemini-3.5-flash") },
+                  placeholder = { Text("e.g. gemini-3.8-flash") },
                   modifier = Modifier.fillMaxWidth(),
                   singleLine = true
                 )
@@ -145,7 +145,7 @@ fun ProfileScreen(
                   value = openAiModel,
                   onValueChange = { openAiModel = it },
                   label = { Text("OpenAI Model Name") },
-                  placeholder = { Text("e.g. gpt-4o-mini, gpt-4o") },
+                  placeholder = { Text("e.g. gpt-6-luna") },
                   modifier = Modifier.fillMaxWidth(),
                   singleLine = true
                 )
@@ -163,7 +163,7 @@ fun ProfileScreen(
                   value = claudeModel,
                   onValueChange = { claudeModel = it },
                   label = { Text("Claude Model Name") },
-                  placeholder = { Text("e.g. claude-3-5-sonnet-20240620") },
+                  placeholder = { Text("e.g. claude-sonnet-5-5") },
                   modifier = Modifier.fillMaxWidth(),
                   singleLine = true
                 )
