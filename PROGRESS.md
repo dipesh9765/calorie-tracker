@@ -44,4 +44,4 @@
 - Run the debug APK on a real device once (Keystore, camera, notifications, WorkManager) and smoke-test the minified release APK before distributing it.
 - Add device screenshots to the README.
 - Add the four signing secrets in GitHub if you want signed release APKs.
-- Nothing is pushed. Branch: overhaul/v1.
+- Merged to main in PR #2 (branch overhaul/v1).
