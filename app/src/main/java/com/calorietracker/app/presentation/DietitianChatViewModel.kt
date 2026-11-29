@@ -213,7 +213,8 @@ constructor(
           val added = weightRepository.logIfChanged(weightKg)
           if (!added) return@runCatching null
           var updated = profile.copy(weightKg = weightKg)
-          // Targets the user or the dietitian chose are theirs to change; only formula targets follow
+          // Targets the user or the dietitian chose are theirs to change; only formula targets
+          // follow
           // the weight automatically.
           val recalculate = profile.profileConfigured && profile.source == TargetsSource.FORMULA
           if (recalculate) {

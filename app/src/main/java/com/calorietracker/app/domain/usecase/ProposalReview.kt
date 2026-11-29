@@ -16,7 +16,9 @@ data class ProposalReview(
   val warnings: List<String>
 )
 
-/** Sanity-checks AI-proposed targets against [GoalPlanner] before the user is asked to apply them. */
+/**
+ * Sanity-checks AI-proposed targets against [GoalPlanner] before the user is asked to apply them.
+ */
 class ProposalReviewer(private val planner: GoalPlanner = GoalPlanner()) {
 
   fun review(proposal: ProfileProposal, today: LocalDate): ProposalReview {

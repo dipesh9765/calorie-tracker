@@ -23,9 +23,9 @@ import kotlinx.coroutines.withContext
 /**
  * Persists the [UserProfile] locally and publishes every change as a [StateFlow].
  *
- * The AI provider API keys are never written in plain text: the profile JSON is stored with
- * the keys blanked out, and each key is encrypted separately through [SecretCipher]. A profile
- * saved by an older version (keys inside the JSON) is migrated the first time it is read.
+ * The AI provider API keys are never written in plain text: the profile JSON is stored with the
+ * keys blanked out, and each key is encrypted separately through [SecretCipher]. A profile saved by
+ * an older version (keys inside the JSON) is migrated the first time it is read.
  */
 @Singleton
 class UserProfileRepository
@@ -68,8 +68,8 @@ constructor(
   }
 
   /**
-   * Profiles store the model name, so a newer default never reaches existing users on its own.
-   * A model that still equals a previous default is replaced; any name the user typed is kept.
+   * Profiles store the model name, so a newer default never reaches existing users on its own. A
+   * model that still equals a previous default is replaced; any name the user typed is kept.
    */
   private fun upgradeOldDefaultModels(profile: UserProfile): UserProfile =
     profile.copy(

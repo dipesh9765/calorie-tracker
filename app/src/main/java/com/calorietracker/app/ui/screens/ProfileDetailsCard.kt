@@ -262,7 +262,10 @@ fun ProfileDetailsCard(
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
           )
-          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+          ) {
             Stat(
               "Calories",
               "${if (manual && manualCal != null) manualCal else plan.targetCalories}",

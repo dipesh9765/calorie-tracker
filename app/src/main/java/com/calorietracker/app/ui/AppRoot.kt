@@ -227,9 +227,7 @@ private fun ChatTab(
           "Let your dietitian set up your profile and daily targets. Tap here to start."
         else -> null
       },
-    onSetupClick = {
-      if (profile.activeApiKey.isNotBlank()) chatViewModel.startProfileSetup()
-    },
+    onSetupClick = { if (profile.activeApiKey.isNotBlank()) chatViewModel.startProfileSetup() },
     onSend = chatViewModel::send,
     onTakePhoto = {
       val dir = File(context.cacheDir, "camera").apply { mkdirs() }

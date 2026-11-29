@@ -153,8 +153,7 @@ object DietitianReplyParser {
           when (status) {
             ReplyStatus.FINAL -> "Here's my estimate."
             ReplyStatus.PROPOSAL -> "Here are the targets I suggest."
-            else ->
-              if (obj.str("status")?.uppercase() == "PROPOSAL") INCOMPLETE_PROPOSAL else ""
+            else -> if (obj.str("status")?.uppercase() == "PROPOSAL") INCOMPLETE_PROPOSAL else ""
           }
         },
       questions = if (status == ReplyStatus.ASK) questions else emptyList(),
@@ -260,7 +259,9 @@ object DietitianReplyParser {
   private fun JsonObject.numOrNull(key: String): Float? =
     get(key)
       ?.takeIf { it.isJsonPrimitive }
-      ?.let { e: JsonElement -> runCatching { e.asDouble }.getOrNull() ?: e.asString.toDoubleOrNull() }
+      ?.let { e: JsonElement ->
+        runCatching { e.asDouble }.getOrNull() ?: e.asString.toDoubleOrNull()
+      }
       ?.toFloat()
 
   private fun JsonObject.num(key: String): Double =

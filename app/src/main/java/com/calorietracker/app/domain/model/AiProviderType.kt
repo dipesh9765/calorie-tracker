@@ -3,8 +3,8 @@ package com.calorietracker.app.domain.model
 /**
  * Enumeration of supported AI provider backends for natural language meal parsing.
  *
- * Each provider corresponds to a distinct REST API integration (Google Gemini, OpenAI,
- * or Anthropic Claude).
+ * Each provider corresponds to a distinct REST API integration (Google Gemini, OpenAI, or Anthropic
+ * Claude).
  *
  * @property displayName User-facing title displayed in setting screens and UI dropdowns.
  */

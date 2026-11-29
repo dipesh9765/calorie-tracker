@@ -16,9 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
@@ -266,11 +266,7 @@ private fun EmptyState(userName: String) {
 }
 
 @Composable
-private fun MessageBubble(
-  msg: ChatMessageUi,
-  onSaveMeal: () -> Unit,
-  onApplyProposal: () -> Unit
-) {
+private fun MessageBubble(msg: ChatMessageUi, onSaveMeal: () -> Unit, onApplyProposal: () -> Unit) {
   val isUser = msg.role == ChatRole.USER
   Column(
     modifier = Modifier.fillMaxWidth(),
@@ -416,11 +412,7 @@ private fun ProposalCard(
           Button(onClick = onApply, modifier = Modifier.fillMaxWidth()) {
             Text("Apply to my profile")
           }
-          Text(
-            "Not right? Tell me what to change.",
-            color = TextSecondary,
-            fontSize = 12.sp
-          )
+          Text("Not right? Tell me what to change.", color = TextSecondary, fontSize = 12.sp)
         }
         MealCardState.SAVED ->
           Text("✓ Applied to your profile", color = AccentEmerald, fontSize = 13.sp)

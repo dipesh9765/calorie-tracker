@@ -9,8 +9,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Functionality tests for all AI Providers (Gemini, OpenAI, Claude). Tests JSON
- * extraction, adapter response parsing, error handling, and payload schemas.
+ * Functionality tests for all AI Providers (Gemini, OpenAI, Claude). Tests JSON extraction, adapter
+ * response parsing, error handling, and payload schemas.
  */
 class AiAdapterTest {
 

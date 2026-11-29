@@ -28,8 +28,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Concrete implementation of [IAiNutritionRepository]. Delegates multi-LLM meal text parsing to
- * specific provider adapters (Gemini, OpenAI, Claude) with temporal context awareness
- * (today vs yesterday vs relative dates) and action resolution.
+ * specific provider adapters (Gemini, OpenAI, Claude) with temporal context awareness (today vs
+ * yesterday vs relative dates) and action resolution.
  */
 class AiNutritionRepositoryImpl(
   private val geminiAdapter: IAiProviderAdapter = GeminiAdapter(),

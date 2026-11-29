@@ -30,7 +30,9 @@ enum class MemoryOp {
 
 data class MemoryUpdate(val op: MemoryOp, val id: Long?, val category: String, val content: String)
 
-/** A complete profile and daily targets worked out by the dietitian. Nothing is saved until applied. */
+/**
+ * A complete profile and daily targets worked out by the dietitian. Nothing is saved until applied.
+ */
 data class ProfileProposal(
   val dateOfBirth: String,
   val gender: String,
