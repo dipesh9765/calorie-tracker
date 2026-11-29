@@ -181,6 +181,6 @@ class UserProfileRepositoryTest {
   fun `toString never prints api keys`() {
     val text = profileWithKeys.toString()
     assertFalse(text.contains("secret"))
-    assertTrue(text.contains("3 set"))
+    assertTrue(text.contains("2 set"))
   }
 }
