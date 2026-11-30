@@ -1,7 +1,6 @@
 package com.calorietracker.app.data.repository
 
 import com.calorietracker.app.data.remote.adapter.ClaudeAdapter
-import com.calorietracker.app.data.remote.adapter.DeepSeekAdapter
 import com.calorietracker.app.data.remote.adapter.GeminiAdapter
 import com.calorietracker.app.data.remote.adapter.IAiProviderAdapter
 import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
@@ -20,8 +19,7 @@ class DietitianChatRepository(
     mapOf(
       AiProviderType.GEMINI to GeminiAdapter(),
       AiProviderType.OPENAI to OpenAiAdapter(),
-      AiProviderType.CLAUDE to ClaudeAdapter(),
-      AiProviderType.DEEPSEEK to DeepSeekAdapter()
+      AiProviderType.CLAUDE to ClaudeAdapter()
     )
 ) {
   suspend fun reply(

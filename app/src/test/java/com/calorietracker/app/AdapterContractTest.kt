@@ -1,7 +1,6 @@
 package com.calorietracker.app
 
 import com.calorietracker.app.data.remote.adapter.ClaudeAdapter
-import com.calorietracker.app.data.remote.adapter.DeepSeekAdapter
 import com.calorietracker.app.data.remote.adapter.GeminiAdapter
 import com.calorietracker.app.data.remote.adapter.IAiProviderAdapter
 import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
@@ -58,18 +57,7 @@ class AdapterContractTest {
         path = { "/v1/chat/completions" },
         authHeader = "Authorization",
         authValue = { "Bearer $it" },
-        defaultModel = "gpt-4o-mini",
-        success = { """{"choices":[{"message":{"content":${gson.toJson(it)}}}]}""" },
-        malformedBody = """{"unexpected":true}""",
-        malformedMessage = "missing 'choices'"
-      ),
-      Provider(
-        name = "DeepSeek",
-        create = { DeepSeekAdapter(baseUrl = it) },
-        path = { "/v1/chat/completions" },
-        authHeader = "Authorization",
-        authValue = { "Bearer $it" },
-        defaultModel = "deepseek-chat",
+        defaultModel = "gpt-6-luna",
         success = { """{"choices":[{"message":{"content":${gson.toJson(it)}}}]}""" },
         malformedBody = """{"unexpected":true}""",
         malformedMessage = "missing 'choices'"
@@ -80,7 +68,7 @@ class AdapterContractTest {
         path = { "/v1/messages" },
         authHeader = "x-api-key",
         authValue = { it },
-        defaultModel = "claude-3-5-sonnet-20240620",
+        defaultModel = "claude-sonnet-5-5",
         success = { """{"content":[{"type":"text","text":${gson.toJson(it)}}]}""" },
         malformedBody = """{"unexpected":true}""",
         malformedMessage = "missing 'content'"
@@ -91,7 +79,7 @@ class AdapterContractTest {
         path = { "/v1beta/models/$it:generateContent" },
         authHeader = "x-goog-api-key",
         authValue = { it },
-        defaultModel = "gemini-3.6-flash",
+        defaultModel = "gemini-3.8-flash",
         success = { """{"candidates":[{"content":{"parts":[{"text":${gson.toJson(it)}}]}}]}""" },
         malformedBody = """{"unexpected":true}""",
         malformedMessage = "missing 'candidates'"
@@ -261,7 +249,7 @@ class AdapterContractTest {
 
     assertEquals("ok", text)
     assertEquals("/v1beta/models/gemini-9-ultra:generateContent", server.takeRequest().path)
-    assertEquals("/v1beta/models/gemini-3.5-flash:generateContent", server.takeRequest().path)
+    assertEquals("/v1beta/models/gemini-3.6-flash:generateContent", server.takeRequest().path)
   }
 
   @Test

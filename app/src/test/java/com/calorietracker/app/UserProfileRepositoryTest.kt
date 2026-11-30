@@ -1,12 +1,15 @@
 package com.calorietracker.app
 
 import com.calorietracker.app.data.model.UserProfile
+import com.calorietracker.app.data.remote.adapter.GeminiAdapter
+import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
 import com.calorietracker.app.data.repository.UserProfileRepository
 import com.calorietracker.app.data.security.AesGcmCipher
 import com.calorietracker.app.data.security.SecretCipher
 import com.calorietracker.app.data.security.SecureStorageException
 import com.calorietracker.app.support.InMemorySharedPreferences
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import java.util.Base64
 import javax.crypto.KeyGenerator
 import kotlinx.coroutines.runBlocking
@@ -33,8 +36,7 @@ class UserProfileRepositoryTest {
       name = "Asha",
       geminiApiKey = "gem-secret-111",
       openAiApiKey = "oai-secret-222",
-      claudeApiKey = "",
-      deepSeekApiKey = "ds-secret-333"
+      claudeApiKey = ""
     )
 
   @Test
@@ -48,7 +50,7 @@ class UserProfileRepositoryTest {
     repository(prefs).update(profileWithKeys)
 
     val everythingStored = prefs.data.values.joinToString("|")
-    listOf("gem-secret-111", "oai-secret-222", "ds-secret-333").forEach {
+    listOf("gem-secret-111", "oai-secret-222").forEach {
       assertFalse("$it leaked into preferences", everythingStored.contains(it))
     }
     assertTrue(prefs.data.containsKey("secret_gemini"))
@@ -100,6 +102,45 @@ class UserProfileRepositoryTest {
   }
 
   @Test
+  fun `a profile that still selects the removed DeepSeek provider moves to Gemini`() = runBlocking {
+    val prefs = InMemorySharedPreferences()
+    repository(prefs).update(profileWithKeys)
+    val json = prefs.getString("key_user_profile", "")!!
+    val stored = gson.fromJson(json, JsonObject::class.java)
+    stored.addProperty("primaryAiProvider", "DeepSeek")
+    stored.addProperty("deepSeekModel", "deepseek-chat")
+    prefs.edit().putString("key_user_profile", gson.toJson(stored)).apply()
+    prefs.data["secret_deepseek"] = "orphaned-encrypted-token"
+
+    val loaded = repository(prefs).profile.value
+
+    assertEquals("Gemini", loaded.primaryAiProvider)
+    assertEquals("gem-secret-111", loaded.geminiApiKey)
+    assertFalse(prefs.data.containsKey("secret_deepseek"))
+    assertEquals("Gemini", repository(prefs).profile.value.primaryAiProvider)
+  }
+
+  @Test
+  fun `a model that is still an old default moves to the new default but custom names stay`() =
+    runBlocking {
+      val prefs = InMemorySharedPreferences()
+      repository(prefs)
+        .update(
+          UserProfile(
+            geminiModel = "gemini-3.6-flash",
+            openAiModel = "gpt-4o-mini",
+            claudeModel = "my-own-claude-model"
+          )
+        )
+
+      val loaded = repository(prefs).profile.value
+
+      assertEquals(GeminiAdapter.DEFAULT_MODEL, loaded.geminiModel)
+      assertEquals(OpenAiAdapter.DEFAULT_MODEL, loaded.openAiModel)
+      assertEquals("my-own-claude-model", loaded.claudeModel)
+    }
+
+  @Test
   fun `a key that cannot be decrypted becomes blank instead of crashing`() = runBlocking {
     val prefs = InMemorySharedPreferences()
     repository(prefs).update(profileWithKeys)
@@ -140,6 +181,6 @@ class UserProfileRepositoryTest {
   fun `toString never prints api keys`() {
     val text = profileWithKeys.toString()
     assertFalse(text.contains("secret"))
-    assertTrue(text.contains("3 set"))
+    assertTrue(text.contains("2 set"))
   }
 }

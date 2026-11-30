@@ -10,14 +10,14 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
 /**
- * Concrete adapter implementation for Google Generative AI REST API (`gemini-3.6-flash` /
- * `gemini-3.5-flash`).
+ * Concrete adapter implementation for Google Generative AI REST API (`gemini-3.8-flash` /
+ * `gemini-3.6-flash`).
  *
  * Responsibilities:
  * - Constructs HTTP POST requests targeting `generativelanguage.googleapis.com`.
  * - Configures `responseMimeType = "application/json"` to enforce valid JSON payload output.
  * - Handles single-read stream parsing and detailed HTTP error extraction.
- * - Uses `gemini-3.6-flash` (latest recommended Gemini model) with `gemini-3.5-flash` fallback.
+ * - Uses `gemini-3.8-flash` (latest recommended Gemini model) with `gemini-3.6-flash` fallback.
  */
 class GeminiAdapter(
   private val client: OkHttpClient =
@@ -91,7 +91,7 @@ class GeminiAdapter(
   ): String =
     withContext(Dispatchers.IO) {
       val key = requireKey(apiKey, "Gemini")
-      val model = modelName.trim().ifBlank { "gemini-3.6-flash" }
+      val model = modelName.trim().ifBlank { DEFAULT_MODEL }
       val contents = JsonArray()
       turns.forEach { turn ->
         val parts = JsonArray()
@@ -158,10 +158,11 @@ class GeminiAdapter(
         )
     }
 
-  private companion object {
-    const val PROVIDER = "Gemini"
-    const val DEFAULT_MODEL = "gemini-3.6-flash"
-    const val FALLBACK_MODEL = "gemini-3.5-flash"
-    val NOT_FOUND_MARKERS = listOf("404", "not found", "NOT_FOUND")
+  companion object {
+    private const val PROVIDER = "Gemini"
+    /** Model used when the user has not chosen one. */
+    const val DEFAULT_MODEL = "gemini-3.8-flash"
+    private const val FALLBACK_MODEL = "gemini-3.6-flash"
+    private val NOT_FOUND_MARKERS = listOf("404", "not found", "NOT_FOUND")
   }
 }

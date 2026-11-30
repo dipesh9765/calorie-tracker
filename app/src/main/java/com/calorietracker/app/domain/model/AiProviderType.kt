@@ -3,23 +3,20 @@ package com.calorietracker.app.domain.model
 /**
  * Enumeration of supported AI provider backends for natural language meal parsing.
  *
- * Each provider corresponds to a distinct REST API integration (Google Gemini, OpenAI GPT-4,
- * Anthropic Claude, or DeepSeek).
+ * Each provider corresponds to a distinct REST API integration (Google Gemini, OpenAI, or Anthropic
+ * Claude).
  *
  * @property displayName User-facing title displayed in setting screens and UI dropdowns.
  */
 enum class AiProviderType(val displayName: String) {
-  /** Google Gemini API (`gemini-3.6-flash` / `gemini-3.5-flash`) */
+  /** Google Gemini API (`gemini-3.8-flash`, falling back to `gemini-3.6-flash`) */
   GEMINI("Gemini"),
 
-  /** OpenAI Chat Completions API (`gpt-4o-mini` / `gpt-4o`) */
+  /** OpenAI Chat Completions API (`gpt-6-luna`) */
   OPENAI("OpenAI"),
 
-  /** Anthropic Messages API (`claude-3-5-sonnet`) */
-  CLAUDE("Claude"),
-
-  /** DeepSeek Chat API (`deepseek-chat`) */
-  DEEPSEEK("DeepSeek");
+  /** Anthropic Messages API (`claude-sonnet-5-5`) */
+  CLAUDE("Claude");
 
   companion object {
     /**

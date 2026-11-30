@@ -1,7 +1,6 @@
 package com.calorietracker.app
 
 import com.calorietracker.app.data.remote.adapter.ClaudeAdapter
-import com.calorietracker.app.data.remote.adapter.DeepSeekAdapter
 import com.calorietracker.app.data.remote.adapter.GeminiAdapter
 import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
 import com.calorietracker.app.data.repository.AiNutritionRepositoryImpl
@@ -34,12 +33,6 @@ class StructuredOutputTest {
   @Test
   fun `verify Claude adapter initialization and timeout settings`() {
     val adapter = ClaudeAdapter()
-    assertNotNull(adapter)
-  }
-
-  @Test
-  fun `verify DeepSeek json_object payload formatting`() {
-    val adapter = DeepSeekAdapter()
     assertNotNull(adapter)
   }
 

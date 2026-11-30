@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
-/** Concrete adapter implementation for OpenAI Chat Completions API (`gpt-4o-mini`). */
+/** Concrete adapter implementation for OpenAI Chat Completions API (`gpt-6-luna`). */
 class OpenAiAdapter(
   private val client: OkHttpClient =
     OkHttpClient.Builder()
@@ -105,7 +105,7 @@ class OpenAiAdapter(
       }
       val payload =
         JsonObject().apply {
-          addProperty("model", modelName.trim().ifBlank { "gpt-4o-mini" })
+          addProperty("model", modelName.trim().ifBlank { DEFAULT_MODEL })
           add("response_format", JsonObject().apply { addProperty("type", "json_object") })
           add("messages", messages)
         }
@@ -126,9 +126,10 @@ class OpenAiAdapter(
         ?.asString ?: throw ProviderResponseException("OpenAI returned no content.")
     }
 
-  private companion object {
-    const val PROVIDER = "OpenAI"
-    const val DEFAULT_MODEL = "gpt-4o-mini"
-    val RESPONSE_FORMAT = MealResponseSchema.forOpenAi()
+  companion object {
+    private const val PROVIDER = "OpenAI"
+    /** Model used when the user has not chosen one. */
+    const val DEFAULT_MODEL = "gpt-6-luna"
+    private val RESPONSE_FORMAT = MealResponseSchema.forOpenAi()
   }
 }

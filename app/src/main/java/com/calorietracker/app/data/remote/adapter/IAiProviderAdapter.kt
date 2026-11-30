@@ -5,8 +5,8 @@ import com.calorietracker.app.domain.model.ChatTurn
 /**
  * Adapter interface defining the technical API contract for multi-LLM provider backends.
  *
- * Concrete implementations adapt different REST API schemas (Gemini, OpenAI, Claude, DeepSeek) into
- * a single unified JSON string format for downstream domain mappers.
+ * Concrete implementations adapt different REST API schemas (Gemini, OpenAI, Claude) into a single
+ * unified JSON string format for downstream domain mappers.
  */
 interface IAiProviderAdapter {
   /**

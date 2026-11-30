@@ -1,6 +1,8 @@
 package com.calorietracker.app.domain.usecase
 
+import com.calorietracker.app.data.model.TargetsSource
 import com.calorietracker.app.data.model.UserProfile
+import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -49,11 +51,11 @@ data class NutritionPlan(
   val warnings: List<String>
 )
 
-fun UserProfile.toPlanInput() =
+fun UserProfile.toPlanInput(today: LocalDate = LocalDate.now()) =
   PlanInput(
     weightKg = weightKg,
     heightCm = heightCm,
-    age = age,
+    age = ageYears(today),
     gender = gender,
     activity = ActivityLevel.fromName(activityLevel),
     goal = GoalType.fromName(goalType),
@@ -64,6 +66,9 @@ fun UserProfile.toPlanInput() =
 /** Copies the generated targets into the profile. */
 fun UserProfile.withPlan(plan: NutritionPlan) =
   copy(
+    targetsSource = TargetsSource.FORMULA.name,
+    targetDailyCarbsGrams = 0f,
+    targetDailyFatGrams = 0f,
     bmrCalories = plan.bmr,
     tdeeMaintenanceCalories = plan.tdee,
     targetDailyCalories = plan.targetCalories,
@@ -118,7 +123,7 @@ class GoalPlanner(private val calculator: NutritionCalculator = NutritionCalcula
         GoalType.MAINTAIN -> tdee
       }
 
-    val floor = if (input.gender.equals("female", ignoreCase = true)) FLOOR_FEMALE else FLOOR_MALE
+    val floor = floorFor(input.gender)
     if (target < floor) {
       warnings +=
         "Calories were raised to $floor kcal, the minimum generally considered safe without medical supervision."
@@ -146,6 +151,11 @@ class GoalPlanner(private val calculator: NutritionCalculator = NutritionCalcula
 
   companion object {
     const val KCAL_PER_KG = 7700f
+
+    /** Lowest daily calories generally considered safe without medical supervision. */
+    fun floorFor(gender: String): Int =
+      if (gender.equals("female", ignoreCase = true)) FLOOR_FEMALE else FLOOR_MALE
+
     private const val MAX_LOSS_FRACTION_PER_WEEK = 0.01f
     private const val MAX_GAIN_PER_WEEK = 0.5f
     private const val FLOOR_FEMALE = 1200

@@ -123,7 +123,6 @@ fun AppRoot() {
             ChatTab(
               chatViewModel = chatViewModel,
               profileViewModel = profileViewModel,
-              onOpenProfile = { selectedTab = Tab.Profile.ordinal },
               onOpenMemory = { showMemory = true }
             )
           }
@@ -153,6 +152,11 @@ fun AppRoot() {
             userProfile = profile,
             weightHistory = weights,
             onSaveProfile = profileViewModel::save,
+            onSetupWithDietitian = {
+              showMemory = false
+              selectedTab = Tab.Dietitian.ordinal
+              chatViewModel.startProfileSetup()
+            },
             onExportJson = profileViewModel::exportJson,
             onExportCsv = profileViewModel::exportCsv
           )
@@ -188,7 +192,6 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
 private fun ChatTab(
   chatViewModel: DietitianChatViewModel,
   profileViewModel: ProfileViewModel,
-  onOpenProfile: () -> Unit,
   onOpenMemory: () -> Unit
 ) {
   val context = LocalContext.current
@@ -196,6 +199,7 @@ private fun ChatTab(
   val messages by chatViewModel.messages.collectAsStateWithLifecycle()
   val loading by chatViewModel.isLoading.collectAsStateWithLifecycle()
   val pendingImage by chatViewModel.pendingImage.collectAsStateWithLifecycle()
+  val setupActive by chatViewModel.profileSetup.collectAsStateWithLifecycle()
 
   val photoPicker =
     rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -218,12 +222,12 @@ private fun ChatTab(
     setupHint =
       when {
         profile.activeApiKey.isBlank() ->
-          "Add your ${profile.primaryAiProvider} API key in Profile to start chatting. Tap here."
-        !profile.profileConfigured ->
-          "Set up your profile for accurate calorie and protein targets. Tap here."
+          "Add your ${profile.primaryAiProvider} API key in Profile to start chatting."
+        !profile.profileConfigured && !setupActive ->
+          "Let your dietitian set up your profile and daily targets. Tap here to start."
         else -> null
       },
-    onSetupClick = onOpenProfile,
+    onSetupClick = { if (profile.activeApiKey.isNotBlank()) chatViewModel.startProfileSetup() },
     onSend = chatViewModel::send,
     onTakePhoto = {
       val dir = File(context.cacheDir, "camera").apply { mkdirs() }
@@ -238,6 +242,8 @@ private fun ChatTab(
     },
     onClearImage = chatViewModel::clearImage,
     onSaveMeal = chatViewModel::saveMeal,
+    onApplyProposal = chatViewModel::applyProposal,
+    onStartSetup = chatViewModel::startProfileSetup,
     onOpenMemory = onOpenMemory,
     onNewChat = chatViewModel::newChat
   )

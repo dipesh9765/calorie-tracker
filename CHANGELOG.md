@@ -3,6 +3,9 @@
 ## 1.1.0
 
 ### Added
+- Profile setup by interview: the dietitian asks a few questions in chat (date of birth, sex, height, weight, goal, activity, diet, allergies, supplements), then proposes calories, protein, carbs, fat and water. Nothing changes until you tap Apply. The proposal is checked against the standard formula and calories are never set below the safe minimum.
+- Date of birth replaces age; age is worked out from it. Profiles saved with only an age keep working until a date is picked.
+- Carb and fat targets can be stored (from the interview); otherwise they are derived as before. Targets remember whether they came from the formula, the dietitian or you, so a weight update no longer overwrites targets you or the dietitian chose.
 - Water tracking on the Today screen with +250 ml / +500 ml shortcuts, and a persistent creatine toggle. Both are stored per day and appear in analytics.
 - Carb and fat targets derived from your calorie and protein targets.
 - Hilt dependency injection, ViewModels for every screen, and a use case that owns the "create vs update" rule for AI-logged meals.
@@ -11,6 +14,7 @@
 - ktfmt, detekt, Android Lint and R8 minification in CI; tag-triggered release workflow; LICENSE, ARCHITECTURE, ADRs, SECURITY, PRIVACY.
 
 ### Changed
+- Default models: Gemini `gemini-3.8-flash` (fallback `gemini-3.6-flash`), OpenAI `gpt-6-luna`, Claude `claude-sonnet-5-5`. A saved model name that still equals an old default is upgraded; names you typed are kept.
 - Gradle 8.13, AGP 8.13, Kotlin 2.0.21, compile SDK 36, target SDK 35, AndroidX updated.
 - `MainActivity` shrank from ~500 lines to a thin host; navigation and effect handling moved to `AppRoot`.
 - The four provider adapters share their HTTP, error and schema code (891 to 741 lines including the new shared schema file; same behaviour, pinned by contract tests).
@@ -18,6 +22,9 @@
 - The profile is an observable `StateFlow`, so chat weight updates and profile edits reach every screen without a reload counter.
 - The rule that logging the same food twice keeps both entries (only an explicit AI update replaces a meal) now lives in a use case with regression tests.
 - Releases are no longer published on every push to `main`.
+
+### Removed
+- DeepSeek support. A saved profile that used it moves to Gemini on first launch and its stored key is deleted; add a Gemini, OpenAI or Claude key in Profile.
 
 ### Fixed
 - Analytics and the history day dialog no longer report creatine as always taken; they read the stored value.

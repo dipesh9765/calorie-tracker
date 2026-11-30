@@ -39,9 +39,6 @@ class AiNutritionRepositoryEdgeCaseTest {
 
     assertEquals(AiProviderType.CLAUDE, AiProviderType.fromString("claude"))
     assertEquals(AiProviderType.CLAUDE, AiProviderType.fromString("CLAUDE"))
-
-    assertEquals(AiProviderType.DEEPSEEK, AiProviderType.fromString("deepseek"))
-    assertEquals(AiProviderType.DEEPSEEK, AiProviderType.fromString("DEEPSEEK"))
   }
 
   @Test
@@ -248,12 +245,12 @@ class AiNutritionRepositoryEdgeCaseTest {
             systemInstruction: String,
             modelName: String
           ): String {
-            throw UnknownHostException("api.deepseek.com")
+            throw UnknownHostException("api.openai.com")
           }
         }
 
-      val testRepo = AiNutritionRepositoryImpl(deepSeekAdapter = offlineAdapter)
-      val result = testRepo.parseMealText("3 eggs", AiProviderType.DEEPSEEK, "test_key")
+      val testRepo = AiNutritionRepositoryImpl(openAiAdapter = offlineAdapter)
+      val result = testRepo.parseMealText("3 eggs", AiProviderType.OPENAI, "test_key")
 
       assertTrue(result.isFailure)
       val errorMessage = result.exceptionOrNull()?.message ?: ""

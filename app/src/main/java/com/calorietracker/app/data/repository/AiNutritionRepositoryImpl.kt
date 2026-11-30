@@ -2,7 +2,6 @@ package com.calorietracker.app.data.repository
 
 import com.calorietracker.app.data.model.UserProfile
 import com.calorietracker.app.data.remote.adapter.ClaudeAdapter
-import com.calorietracker.app.data.remote.adapter.DeepSeekAdapter
 import com.calorietracker.app.data.remote.adapter.GeminiAdapter
 import com.calorietracker.app.data.remote.adapter.IAiProviderAdapter
 import com.calorietracker.app.data.remote.adapter.OpenAiAdapter
@@ -29,14 +28,13 @@ import kotlinx.coroutines.withContext
 
 /**
  * Concrete implementation of [IAiNutritionRepository]. Delegates multi-LLM meal text parsing to
- * specific provider adapters (Gemini, OpenAI, Claude, DeepSeek) with temporal context awareness
- * (today vs yesterday vs relative dates) and action resolution.
+ * specific provider adapters (Gemini, OpenAI, Claude) with temporal context awareness (today vs
+ * yesterday vs relative dates) and action resolution.
  */
 class AiNutritionRepositoryImpl(
   private val geminiAdapter: IAiProviderAdapter = GeminiAdapter(),
   private val openAiAdapter: IAiProviderAdapter = OpenAiAdapter(),
   private val claudeAdapter: IAiProviderAdapter = ClaudeAdapter(),
-  private val deepSeekAdapter: IAiProviderAdapter = DeepSeekAdapter(),
   private val gson: Gson = Gson(),
   private val clock: Clock = Clock.systemDefaultZone()
 ) : IAiNutritionRepository {
@@ -152,7 +150,6 @@ class AiNutritionRepositoryImpl(
       AiProviderType.GEMINI -> geminiAdapter
       AiProviderType.OPENAI -> openAiAdapter
       AiProviderType.CLAUDE -> claudeAdapter
-      AiProviderType.DEEPSEEK -> deepSeekAdapter
     }
 
   private fun toMealAndAdvice(

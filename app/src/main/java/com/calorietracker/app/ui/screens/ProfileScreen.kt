@@ -24,19 +24,18 @@ fun ProfileScreen(
   userProfile: UserProfile,
   weightHistory: List<WeightEntity>,
   onSaveProfile: (UserProfile) -> Unit,
+  onSetupWithDietitian: () -> Unit,
   onExportJson: () -> Unit,
   onExportCsv: () -> Unit
 ) {
-  var selectedProvider by remember { mutableStateOf(userProfile.primaryAiProvider) }
+  var selectedProvider by remember { mutableStateOf(userProfile.provider.displayName) }
   var geminiKey by remember { mutableStateOf(userProfile.geminiApiKey) }
   var openAiKey by remember { mutableStateOf(userProfile.openAiApiKey) }
   var claudeKey by remember { mutableStateOf(userProfile.claudeApiKey) }
-  var deepSeekKey by remember { mutableStateOf(userProfile.deepSeekApiKey) }
 
   var geminiModel by remember { mutableStateOf(userProfile.geminiModel) }
   var openAiModel by remember { mutableStateOf(userProfile.openAiModel) }
   var claudeModel by remember { mutableStateOf(userProfile.claudeModel) }
-  var deepSeekModel by remember { mutableStateOf(userProfile.deepSeekModel) }
 
   LazyColumn(
     modifier = Modifier.fillMaxSize().background(BackgroundDark).padding(16.dp),
@@ -60,7 +59,8 @@ fun ProfileScreen(
       ProfileDetailsCard(
         profile = userProfile,
         weightHistory = weightHistory,
-        onSave = onSaveProfile
+        onSave = onSaveProfile,
+        onSetupWithDietitian = onSetupWithDietitian
       )
     }
 
@@ -94,7 +94,7 @@ fun ProfileScreen(
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
           )
 
-          val providers = listOf("Gemini", "OpenAI", "Claude", "DeepSeek")
+          val providers = listOf("Gemini", "OpenAI", "Claude")
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -129,7 +129,7 @@ fun ProfileScreen(
                   value = geminiModel,
                   onValueChange = { geminiModel = it },
                   label = { Text("Gemini Model Name") },
-                  placeholder = { Text("e.g. gemini-3.6-flash, gemini-3.5-flash") },
+                  placeholder = { Text("e.g. gemini-3.8-flash") },
                   modifier = Modifier.fillMaxWidth(),
                   singleLine = true
                 )
@@ -147,7 +147,7 @@ fun ProfileScreen(
                   value = openAiModel,
                   onValueChange = { openAiModel = it },
                   label = { Text("OpenAI Model Name") },
-                  placeholder = { Text("e.g. gpt-4o-mini, gpt-4o") },
+                  placeholder = { Text("e.g. gpt-6-luna") },
                   modifier = Modifier.fillMaxWidth(),
                   singleLine = true
                 )
@@ -165,25 +165,7 @@ fun ProfileScreen(
                   value = claudeModel,
                   onValueChange = { claudeModel = it },
                   label = { Text("Claude Model Name") },
-                  placeholder = { Text("e.g. claude-3-5-sonnet-20240620") },
-                  modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
-                )
-              }
-            "DeepSeek" ->
-              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                  value = deepSeekKey,
-                  onValueChange = { deepSeekKey = it },
-                  label = { Text("DeepSeek API Key") },
-                  modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
-                )
-                OutlinedTextField(
-                  value = deepSeekModel,
-                  onValueChange = { deepSeekModel = it },
-                  label = { Text("DeepSeek Model Name") },
-                  placeholder = { Text("e.g. deepseek-chat") },
+                  placeholder = { Text("e.g. claude-sonnet-5-5") },
                   modifier = Modifier.fillMaxWidth(),
                   singleLine = true
                 )
@@ -198,11 +180,9 @@ fun ProfileScreen(
                   geminiApiKey = geminiKey,
                   openAiApiKey = openAiKey,
                   claudeApiKey = claudeKey,
-                  deepSeekApiKey = deepSeekKey,
                   geminiModel = geminiModel,
                   openAiModel = openAiModel,
-                  claudeModel = claudeModel,
-                  deepSeekModel = deepSeekModel
+                  claudeModel = claudeModel
                 )
               onSaveProfile(updated)
             },
