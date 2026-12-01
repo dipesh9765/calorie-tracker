@@ -61,5 +61,7 @@ data class DietitianReply(
   /** Current body weight if the user reported it in this message. */
   val weightKg: Float? = null,
   /** Set only when [status] is [ReplyStatus.PROPOSAL]. */
-  val profile: ProfileProposal? = null
+  val profile: ProfileProposal? = null,
+  /** Up to four short answers the user can tap instead of typing, e.g. "Male" / "Female". */
+  val options: List<String> = emptyList()
 )

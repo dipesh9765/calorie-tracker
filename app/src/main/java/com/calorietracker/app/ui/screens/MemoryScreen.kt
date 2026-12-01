@@ -1,179 +1,190 @@
 package com.calorietracker.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.data.local.MemoryCategory
 import com.calorietracker.app.data.local.MemoryEntity
-import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.components.PillRow
+import com.calorietracker.app.ui.components.Rule
+import com.calorietracker.app.ui.components.SectionTitle
+import com.calorietracker.app.ui.components.SubText
+import com.calorietracker.app.ui.components.TiffinButton
+import com.calorietracker.app.ui.components.TiffinTextField
+import com.calorietracker.app.ui.components.TouchTarget
+import com.calorietracker.app.ui.theme.Tiffin
 
-/** Lets the user see, add, edit and delete everything the dietitian remembers about them. */
+/** What the dietitian remembers: review, add, edit and forget facts about the user. */
 @Composable
-fun MemoryScreen(
+fun MemoryContent(
   memories: List<MemoryEntity>,
   onAdd: (category: String, content: String) -> Unit,
   onEdit: (id: Long, category: String, content: String) -> Unit,
   onDelete: (Long) -> Unit,
-  onBack: () -> Unit
+  modifier: Modifier = Modifier
 ) {
   var editing by remember { mutableStateOf<MemoryEntity?>(null) }
-  var showNew by remember { mutableStateOf(false) }
-  var pendingDelete by remember { mutableStateOf<MemoryEntity?>(null) }
+  var draft by remember { mutableStateOf("") }
 
-  Column(modifier = Modifier.fillMaxSize()) {
-    Row(
-      modifier =
-        Modifier.fillMaxWidth()
-          .background(SurfaceDark)
-          .padding(horizontal = 8.dp, vertical = 10.dp),
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      IconButton(onClick = onBack) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
-      }
-      Column(modifier = Modifier.weight(1f)) {
-        Text("What I remember", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text("Your dietitian uses this in every reply", color = TextSecondary, fontSize = 12.sp)
-      }
-      IconButton(onClick = { showNew = true }) {
-        Icon(Icons.Default.Add, contentDescription = "Add memory", tint = PrimaryBlue)
+  LazyColumn(
+    modifier = modifier,
+    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp)
+  ) {
+    item {
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionTitle("What your dietitian remembers")
+        SubText(
+          "It uses these when it estimates a meal. Remove anything that is no longer true.",
+          size = 14
+        )
       }
     }
-
     if (memories.isEmpty()) {
-      Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(
-          "Nothing yet. Add things like your protein powder and scoop size, supplements, allergies, or habits, or just mention them in chat and I'll remember.",
-          color = TextSecondary
+      item {
+        SubText(
+          "Nothing saved yet. Tell the dietitian about your habits and it will remember them.",
+          modifier = Modifier.padding(vertical = 18.dp),
+          size = 15
         )
       }
     } else {
-      LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+      items(memories, key = { it.id }) { memory ->
+        MemoryRow(memory, onEdit = { editing = memory }, onDelete = { onDelete(memory.id) })
+      }
+      item { Rule() }
+    }
+    item {
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
       ) {
-        items(memories, key = { it.id }) { memory ->
-          Card(colors = CardDefaults.cardColors(containerColor = SurfaceCard)) {
-            Row(
-              modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  memory.category.uppercase(),
-                  color = AccentPurple,
-                  fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold
-                )
-                Text(memory.content, color = TextPrimary, fontSize = 15.sp)
-              }
-              IconButton(onClick = { editing = memory }) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = TextSecondary)
-              }
-              IconButton(onClick = { pendingDelete = memory }) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = AccentOrange)
-              }
-            }
+        TiffinTextField(
+          value = draft,
+          onValueChange = { draft = it },
+          placeholder = "I don't eat onion or garlic on Tuesdays",
+          modifier = Modifier.weight(1f)
+        )
+        TiffinButton(
+          text = "Remember",
+          primary = true,
+          enabled = draft.isNotBlank(),
+          onClick = {
+            onAdd(MemoryCategory.OTHER, draft)
+            draft = ""
           }
-        }
+        )
       }
     }
   }
 
-  if (showNew) {
+  editing?.let { memory ->
     MemoryEditDialog(
-      initial = null,
-      onDismiss = { showNew = false },
-      onSave = { category, content ->
-        onAdd(category, content)
-        showNew = false
-      }
-    )
-  }
-  editing?.let { m ->
-    MemoryEditDialog(
-      initial = m,
+      memory = memory,
       onDismiss = { editing = null },
       onSave = { category, content ->
-        onEdit(m.id, category, content)
+        onEdit(memory.id, category, content)
         editing = null
       }
-    )
-  }
-  pendingDelete?.let { m ->
-    AlertDialog(
-      onDismissRequest = { pendingDelete = null },
-      title = { Text("Forget this?") },
-      text = { Text(m.content) },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            onDelete(m.id)
-            pendingDelete = null
-          }
-        ) {
-          Text("Forget")
-        }
-      },
-      dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } }
     )
   }
 }
 
 @Composable
+private fun MemoryRow(memory: MemoryEntity, onEdit: () -> Unit, onDelete: () -> Unit) {
+  val c = Tiffin.colors
+  Column {
+    Rule()
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      Column(modifier = Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 6.dp)) {
+        Text(memory.content, color = c.ink, fontSize = 15.sp)
+        SubText(memory.category, size = 12)
+      }
+      Box(
+        modifier = Modifier.size(TouchTarget).clip(CircleShape).clickable(onClick = onDelete),
+        contentAlignment = Alignment.Center
+      ) {
+        Icon(
+          Icons.Default.Close,
+          contentDescription = "Forget: ${memory.content}",
+          tint = c.ink2,
+          modifier = Modifier.size(20.dp)
+        )
+      }
+    }
+  }
+}
+
+@Composable
 private fun MemoryEditDialog(
-  initial: MemoryEntity?,
+  memory: MemoryEntity,
   onDismiss: () -> Unit,
   onSave: (category: String, content: String) -> Unit
 ) {
-  var category by remember { mutableStateOf(initial?.category ?: MemoryCategory.SUPPLEMENT) }
-  var content by remember { mutableStateOf(initial?.content ?: "") }
+  var category by remember { mutableStateOf(memory.category) }
+  var content by remember { mutableStateOf(memory.content) }
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(if (initial == null) "Add memory" else "Edit memory") },
+    containerColor = Tiffin.colors.surface,
+    title = { Text("Edit memory", color = Tiffin.colors.ink) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-          modifier = Modifier.horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-          MemoryCategory.all.forEach { c ->
-            FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) })
+        PillRow {
+          MemoryCategory.all.forEach { name ->
+            FilterChip(
+              selected = category == name,
+              onClick = { category = name },
+              label = { Text(name) }
+            )
           }
         }
-        OutlinedTextField(
+        TiffinTextField(
           value = content,
           onValueChange = { content = it },
-          modifier = Modifier.fillMaxWidth(),
-          placeholder = { Text("e.g. Protein powder: <brand>, 1 scoop = 33 g, after workouts") },
-          minLines = 2,
-          maxLines = 5,
-          shape = RoundedCornerShape(12.dp)
+          placeholder = "e.g. Protein powder: 1 scoop = 33 g, after workouts",
+          singleLine = false,
+          maxLines = 5
         )
       }
     },
     confirmButton = {
       TextButton(onClick = { onSave(category, content) }, enabled = content.isNotBlank()) {
-        Text("Save")
+        Text("Save", color = Tiffin.colors.ink)
       }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    dismissButton = {
+      TextButton(onClick = onDismiss) { Text("Cancel", color = Tiffin.colors.ink2) }
+    }
   )
 }

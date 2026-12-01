@@ -33,7 +33,7 @@ class AppSmokeTest {
 
   @Test
   fun `the app starts on the Today screen with the full navigation bar`() {
-    compose.onNodeWithText("Log What You Ate").assertExists()
+    compose.onNodeWithText("Today's meals").assertExists()
     listOf("Today", "Dietitian", "Analytics", "Logs", "Profile").forEach {
       compose.onNode(hasText(it) and hasClickAction()).assertExists()
     }
@@ -41,24 +41,26 @@ class AppSmokeTest {
 
   @Test
   fun `a new user sees empty states and the water tracker`() {
-    compose.onNodeWithText("Today's Logged Meals (0)").assertExists()
+    compose
+      .onNodeWithText("Nothing logged yet. Type what you ate below, or add a photo of the plate.")
+      .assertExists()
     compose.onNodeWithText("Water").assertExists()
-    compose.onNodeWithText("+250 ml").assertExists()
+    compose.onNodeWithText("Add 250 ml").assertExists()
   }
 
   @Test
   fun `every tab can be opened without crashing`() {
     listOf("Dietitian", "Analytics", "Logs", "Profile", "Today").forEach(::openTab)
-    compose.onNodeWithText("Log What You Ate").assertExists()
+    compose.onNodeWithText("Today's meals").assertExists()
   }
 
   @Test
   fun `tapping a water shortcut updates the total`() {
-    compose.onNodeWithText("0.00 / 2.5 L").assertExists()
-    compose.onNodeWithText("+250 ml").performClick()
+    compose.onNodeWithText("0 of 2.5 L").assertExists()
+    compose.onNodeWithText("Add 250 ml").performClick()
     compose.waitUntil(timeoutMillis = 5_000) {
-      compose.onAllNodes(hasText("0.25 / 2.5 L")).fetchSemanticsNodes().isNotEmpty()
+      compose.onAllNodes(hasText("0.25 of 2.5 L")).fetchSemanticsNodes().isNotEmpty()
     }
-    compose.onNodeWithText("0.25 / 2.5 L").assertExists()
+    compose.onNodeWithText("0.25 of 2.5 L").assertExists()
   }
 }

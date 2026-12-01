@@ -5,7 +5,6 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.GeneralSecurityException
 import java.security.KeyStore
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -35,17 +34,20 @@ class AesGcmCipher(
   private val encode: (ByteArray) -> String = { Base64.encodeToString(it, Base64.NO_WRAP) },
   private val decode: (String) -> ByteArray = { Base64.decode(it, Base64.NO_WRAP) }
 ) : SecretCipher {
-  private val random = SecureRandom()
-
   override fun encrypt(plainText: String): String =
     try {
-      val iv = ByteArray(IV_BYTES).also(random::nextBytes)
       val cipher = Cipher.getInstance(TRANSFORMATION)
-      cipher.init(Cipher.ENCRYPT_MODE, keyProvider(), GCMParameterSpec(TAG_BITS, iv))
+      // Let the cipher pick the IV. Android Keystore keys refuse a caller-supplied IV
+      // ("Caller-provided IV not permitted"), which made every API key fail to save on devices.
+      cipher.init(Cipher.ENCRYPT_MODE, keyProvider())
+      val iv = cipher.iv
+      check(iv != null && iv.size == IV_BYTES) { "Unexpected IV size from the cipher" }
       val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
       encode(iv + encrypted)
     } catch (e: GeneralSecurityException) {
       throw SecureStorageException("Could not encrypt the secret with the device key.", e)
+    } catch (e: IllegalStateException) {
+      throw SecureStorageException("The device key returned an unexpected cipher setup.", e)
     }
 
   override fun decrypt(token: String): String? =

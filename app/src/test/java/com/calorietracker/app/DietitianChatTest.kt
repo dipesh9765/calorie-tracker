@@ -51,6 +51,24 @@ class DietitianChatTest {
   }
 
   @Test
+  fun `options become tap-to-answer replies, trimmed, deduplicated and capped at four`() {
+    val raw =
+      """{"status":"ASK","message":"Are you male or female?","questions":[],
+        "options":["Male"," Female ","Male","","Prefer not to say","Other","Another one"]}"""
+    val r = DietitianReplyParser.parse(raw, today)
+    assertEquals(ReplyStatus.ASK, r.status)
+    assertEquals(listOf("Male", "Female", "Prefer not to say", "Other"), r.options)
+  }
+
+  @Test
+  fun `options are dropped from a FINAL estimate`() {
+    val raw =
+      """{"status":"FINAL","message":"ok","options":["Yes"],
+        "meal":{"foodName":"Dal","calories":300,"proteinGrams":12}}"""
+    assertTrue(DietitianReplyParser.parse(raw, today).options.isEmpty())
+  }
+
+  @Test
   fun `FINAL with zero calories is not accepted as a result`() {
     val raw =
       """{"status":"FINAL","message":"?","questions":["How big was it?"],"meal":{"foodName":"x","calories":0}}"""

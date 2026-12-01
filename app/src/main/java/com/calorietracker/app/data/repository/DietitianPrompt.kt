@@ -67,6 +67,8 @@ ${ctx.weekSummary.prependIndent("        ")}
       6. Photos: identify each item, judge portion size from plate, bowl, cutlery or hand scale, and say what you can't see. Ask if the portion is genuinely unclear.
       7. Dates: "meal.targetDateIso" is ${ctx.todayIso} unless they refer to another day (yesterday = ${ctx.yesterdayIso}); use YYYY-MM-DD.
 
+      QUICK REPLIES: when your message or question has a few likely short answers, put 2-4 of them in "options" (for example ["No ghee", "A teaspoon each"] or ["Small", "Medium", "Large"]) so the user can tap instead of typing. Each option is a short phrase the user would say. Use [] when a free-form answer is needed.
+
       WEIGHT: if the user tells you their current body weight (e.g. "I weigh 82.4 today"), put it in "weightKg" in kilograms (convert from lb if needed) and react to the trend; the app logs it and recalculates their targets. Otherwise leave "weightKg" null. If they say they want to weigh in but give no number, ask for it.
 
       MEMORY RULES
@@ -80,6 +82,7 @@ ${ctx.weekSummary.prependIndent("        ")}
         "status": "ASK" | "FINAL" | "CHAT",
         "message": "text shown to the user",
         "questions": ["..."],
+        "options": [],
         "meal": null | {
           "targetDateIso": "YYYY-MM-DD", "foodName": "...", "portionDescription": "...",
           "calories": 0, "proteinGrams": 0, "carbsGrams": 0, "fatGrams": 0,
@@ -137,6 +140,7 @@ object DietitianReplyParser {
       status = ReplyStatus.CHAT
 
     val updates = parseMemoryUpdates(obj)
+    val options = parseReplyOptions(obj)
 
     val weight = obj.num("weightKg").toFloat().takeIf { it in 30f..300f }
 
@@ -161,7 +165,9 @@ object DietitianReplyParser {
       meal = if (status == ReplyStatus.FINAL) meal else null,
       memoryUpdates = updates,
       weightKg = weight,
-      profile = proposal
+      profile = proposal,
+      options =
+        if (status == ReplyStatus.ASK || status == ReplyStatus.CHAT) options else emptyList()
     )
   }
 
@@ -326,4 +332,17 @@ object DietitianReplyParser {
       ?.let { e: JsonElement ->
         runCatching { e.asDouble }.getOrNull() ?: e.asString.toDoubleOrNull()
       } ?: 0.0
+}
+
+private const val MAX_OPTIONS = 4
+private const val MAX_OPTION_LENGTH = 40
+
+/** Tap-to-answer suggestions; capped so the chat never turns into a wall of buttons. */
+private fun parseReplyOptions(obj: JsonObject): List<String> {
+  val array = obj.get("options")?.takeIf { it.isJsonArray }?.asJsonArray ?: return emptyList()
+  return array
+    .mapNotNull { el -> el.takeIf { it.isJsonPrimitive }?.asString?.trim() }
+    .filter { it.isNotEmpty() && it.length <= MAX_OPTION_LENGTH }
+    .distinct()
+    .take(MAX_OPTIONS)
 }

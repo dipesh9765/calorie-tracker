@@ -1,24 +1,27 @@
 package com.calorietracker.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.calorietracker.app.data.local.WeightEntity
 import com.calorietracker.app.data.model.UserProfile
-import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.components.ScreenPadding
+import com.calorietracker.app.ui.components.ScreenTitle
+import com.calorietracker.app.ui.components.SectionTitle
+import com.calorietracker.app.ui.components.SubText
+import com.calorietracker.app.ui.components.TiffinButton
+import com.calorietracker.app.ui.components.TiffinSegmented
+import com.calorietracker.app.ui.theme.ThemeMode
 
+/**
+ * Profile: the user's details and daily targets, which AI provider and key to use, appearance and
+ * data export. The dietitian can fill most of it in from a short interview.
+ */
 @Composable
 fun ProfileScreen(
   userProfile: UserProfile,
@@ -28,225 +31,48 @@ fun ProfileScreen(
   onExportJson: () -> Unit,
   onExportCsv: () -> Unit
 ) {
-  var selectedProvider by remember { mutableStateOf(userProfile.provider.displayName) }
-  var geminiKey by remember { mutableStateOf(userProfile.geminiApiKey) }
-  var openAiKey by remember { mutableStateOf(userProfile.openAiApiKey) }
-  var claudeKey by remember { mutableStateOf(userProfile.claudeApiKey) }
-
-  var geminiModel by remember { mutableStateOf(userProfile.geminiModel) }
-  var openAiModel by remember { mutableStateOf(userProfile.openAiModel) }
-  var claudeModel by remember { mutableStateOf(userProfile.claudeModel) }
-
   LazyColumn(
-    modifier = Modifier.fillMaxSize().background(BackgroundDark).padding(16.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
+    modifier = Modifier.fillMaxSize(),
+    contentPadding = ScreenPadding,
+    verticalArrangement = Arrangement.spacedBy(28.dp)
   ) {
     item {
-      Text(
-        text = "Profile & Settings",
-        color = Color.White,
-        fontSize = 24.sp,
-        fontWeight = FontWeight.Bold
-      )
-      Text(
-        text = "Your details, daily targets and AI settings",
-        color = TextSecondary,
-        fontSize = 13.sp
-      )
-    }
-
-    item {
-      ProfileDetailsCard(
-        profile = userProfile,
-        weightHistory = weightHistory,
-        onSave = onSaveProfile,
-        onSetupWithDietitian = onSetupWithDietitian
-      )
-    }
-
-    // AI Provider Settings Card
-    item {
-      Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-              imageVector = Icons.Default.Key,
-              contentDescription = "AI Keys",
-              tint = AccentOrange
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-              "AI Handshake & Provider Keys",
-              color = Color.White,
-              fontWeight = FontWeight.Bold,
-              fontSize = 15.sp
-            )
-          }
-
-          Text(
-            text = "Select active AI provider and enter your API Key:",
-            color = TextSecondary,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-          )
-
-          val providers = listOf("Gemini", "OpenAI", "Claude")
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-          ) {
-            providers.forEach { provider ->
-              FilterChip(
-                selected = selectedProvider == provider,
-                onClick = { selectedProvider = provider },
-                label = { Text(provider, fontSize = 12.sp) },
-                colors =
-                  FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = PrimaryBlue,
-                    selectedLabelColor = Color.White
-                  )
-              )
-            }
-          }
-
-          Spacer(modifier = Modifier.height(12.dp))
-
-          when (selectedProvider) {
-            "Gemini" ->
-              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                  value = geminiKey,
-                  onValueChange = { geminiKey = it },
-                  label = { Text("Gemini API Key") },
-                  modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
-                )
-                OutlinedTextField(
-                  value = geminiModel,
-                  onValueChange = { geminiModel = it },
-                  label = { Text("Gemini Model Name") },
-                  placeholder = { Text("e.g. gemini-3.8-flash") },
-                  modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
-                )
-              }
-            "OpenAI" ->
-              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                  value = openAiKey,
-                  onValueChange = { openAiKey = it },
-                  label = { Text("OpenAI API Key") },
-                  modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
-                )
-                OutlinedTextField(
-                  value = openAiModel,
-                  onValueChange = { openAiModel = it },
-                  label = { Text("OpenAI Model Name") },
-                  placeholder = { Text("e.g. gpt-6-luna") },
-                  modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
-                )
-              }
-            "Claude" ->
-              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                  value = claudeKey,
-                  onValueChange = { claudeKey = it },
-                  label = { Text("Claude API Key") },
-                  modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
-                )
-                OutlinedTextField(
-                  value = claudeModel,
-                  onValueChange = { claudeModel = it },
-                  label = { Text("Claude Model Name") },
-                  placeholder = { Text("e.g. claude-sonnet-5-5") },
-                  modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
-                )
-              }
-          }
-
-          Button(
-            onClick = {
-              val updated =
-                userProfile.copy(
-                  primaryAiProvider = selectedProvider,
-                  geminiApiKey = geminiKey,
-                  openAiApiKey = openAiKey,
-                  claudeApiKey = claudeKey,
-                  geminiModel = geminiModel,
-                  openAiModel = openAiModel,
-                  claudeModel = claudeModel
-                )
-              onSaveProfile(updated)
-            },
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
-          ) {
-            Text("Save Configuration", color = Color.White, fontWeight = FontWeight.Bold)
-          }
-        }
+      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        ScreenTitle("Profile")
+        SubText(
+          "Your dietitian fills these in from a short interview. You can still edit any field.",
+          size = 14
+        )
       }
     }
+    item { DetailsAndTargets(userProfile, weightHistory, onSaveProfile, onSetupWithDietitian) }
+    item { ProviderSection(userProfile, onSaveProfile) }
+    item { AppearanceSection(userProfile, onSaveProfile) }
+    item { DataSection(onExportJson, onExportCsv) }
+  }
+}
 
-    // Data Export Section Card
-    item {
-      Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-              imageVector = Icons.Default.Download,
-              contentDescription = "Export",
-              tint = AccentEmerald
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-              "Local Data Backup & Export",
-              color = Color.White,
-              fontWeight = FontWeight.Bold,
-              fontSize = 15.sp
-            )
-          }
+@Composable
+private fun AppearanceSection(profile: UserProfile, onSave: (UserProfile) -> Unit) {
+  val modes = ThemeMode.entries
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    SectionTitle("Appearance")
+    TiffinSegmented(
+      options = modes.map { it.label },
+      selectedIndex = modes.indexOf(ThemeMode.fromName(profile.themeMode)),
+      onSelect = { onSave(profile.copy(themeMode = modes[it].name)) }
+    )
+  }
+}
 
-          Text(
-            text = "Export all your meal logs & nutrition records to device storage:",
-            color = TextSecondary,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-          )
-
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-          ) {
-            Button(
-              onClick = onExportJson,
-              modifier = Modifier.weight(1f),
-              colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard)
-            ) {
-              Text("Export JSON", color = Color.White)
-            }
-
-            Button(
-              onClick = onExportCsv,
-              modifier = Modifier.weight(1f),
-              colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard)
-            ) {
-              Text("Export CSV", color = Color.White)
-            }
-          }
-        }
-      }
+@Composable
+private fun DataSection(onExportJson: () -> Unit, onExportCsv: () -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    SectionTitle("Your data")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      TiffinButton("Export CSV", onExportCsv)
+      TiffinButton("Export JSON", onExportJson)
     }
+    SubText("Everything stays on this phone. There is no account and no analytics.")
   }
 }

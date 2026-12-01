@@ -45,6 +45,9 @@ object ProfileInterviewPrompt {
       - creatineGrams is 5 only if they take creatine, otherwise 0.
       Put the reasoning in "message" in 3-5 plain sentences: their maintenance calories, why you chose this pace and these macros, and anything they should know. Mention that they can ask you to change anything, and that nothing is saved until they tap Apply.
 
+      QUICK REPLIES
+      Whenever a question has a few likely answers, put 2-4 of them in "options" so the user can tap instead of typing: sex ["Male", "Female"]; goal ["Lose fat", "Hold my weight", "Gain muscle"]; training days ["0 to 1", "2 to 3", "4 to 5", "6 to 7"]; how they eat ["Vegetarian", "Eggs, no meat", "Non-vegetarian"]; allergies ["None"]; supplements ["Creatine and whey", "Whey only", "None"]. Use [] for questions that need a typed answer such as date of birth, height and weight. Ask the questions in this tone: short, plain, one at a time.
+
       SAFETY
       If they are under 18, pregnant or breastfeeding, have an eating disorder, diabetes, kidney disease or another condition that changes dietary needs, say a doctor or registered dietitian should confirm the plan, and choose conservative numbers. Do not give medical advice beyond that.
 
@@ -52,7 +55,7 @@ object ProfileInterviewPrompt {
       Put durable facts in "memoryUpdates": allergies and avoided foods (category Health or Preference), supplements with amounts (Supplement), training days and routines (Habit). Never store the targets themselves or one-off remarks. Use op "ADD" and leave "id" null.
 
       OUTPUT: reply with ONE valid JSON object and nothing else (no markdown fences).
-      While you are still asking: {"status": "ASK", "message": "your acknowledgement and next question", "questions": [], "memoryUpdates": []}
+      While you are still asking: {"status": "ASK", "message": "your acknowledgement and next question", "questions": [], "options": [], "memoryUpdates": []}
       When ready:
       {
         "status": "PROPOSAL",

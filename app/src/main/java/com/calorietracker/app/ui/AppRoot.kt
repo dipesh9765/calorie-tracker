@@ -8,9 +8,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Chat
@@ -18,10 +26,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -35,10 +41,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,16 +61,15 @@ import com.calorietracker.app.presentation.home.HomeUiEvent
 import com.calorietracker.app.presentation.home.HomeViewModel
 import com.calorietracker.app.presentation.memory.MemoryViewModel
 import com.calorietracker.app.presentation.profile.ProfileViewModel
+import com.calorietracker.app.ui.components.Rule
 import com.calorietracker.app.ui.screens.AnalyticsScreen
-import com.calorietracker.app.ui.screens.DietitianChatScreen
+import com.calorietracker.app.ui.screens.DietitianScreen
+import com.calorietracker.app.ui.screens.DietitianView
 import com.calorietracker.app.ui.screens.HomeScreen
 import com.calorietracker.app.ui.screens.LogHistoryScreen
-import com.calorietracker.app.ui.screens.MemoryScreen
 import com.calorietracker.app.ui.screens.ProfileScreen
-import com.calorietracker.app.ui.theme.BackgroundDark
-import com.calorietracker.app.ui.theme.PrimaryBlue
-import com.calorietracker.app.ui.theme.SurfaceDark
-import com.calorietracker.app.ui.theme.TextSecondary
+import com.calorietracker.app.ui.screens.SetupHint
+import com.calorietracker.app.ui.theme.Tiffin
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
@@ -71,10 +82,13 @@ private enum class Tab(val label: String, val icon: ImageVector) {
   Profile("Profile", Icons.Default.Person)
 }
 
+private val DarkSnackbarAction = Color(0xFF8A5A00)
+
 /** Top-level screen: bottom navigation, snackbar host and the one-shot effect plumbing. */
 @Composable
 fun AppRoot() {
   val context = LocalContext.current
+  val c = Tiffin.colors
   var selectedTab by rememberSaveable { mutableIntStateOf(Tab.Today.ordinal) }
   var showMemory by rememberSaveable { mutableStateOf(false) }
   val snackbarHostState = remember { SnackbarHostState() }
@@ -98,41 +112,81 @@ fun AppRoot() {
     }
   )
 
+  // Photos can start from Today or from the Dietitian tab; either way the chat reads them.
+  val photoPicker =
+    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+      if (uri != null) chatViewModel.attachImage(uri)
+    }
+  // The camera app can outlive our process, so the target Uri must survive recreation.
+  var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+  val takePicture =
+    rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+      val uri = cameraUri
+      if (saved && uri != null) chatViewModel.attachImage(uri)
+      cameraUri = null
+    }
+  val openChatForPhoto = {
+    selectedTab = Tab.Dietitian.ordinal
+    showMemory = false
+    chatViewModel.showChat()
+  }
+  val takePhoto = {
+    openChatForPhoto()
+    val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+    dir.listFiles()?.forEach { it.delete() } // drop photos from earlier sessions
+    val file = File.createTempFile("meal_", ".jpg", dir)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    cameraUri = uri
+    takePicture.launch(uri)
+  }
+  val pickPhoto = {
+    openChatForPhoto()
+    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+  }
+
   Scaffold(
-    snackbarHost = { SnackbarHost(snackbarHostState) },
+    containerColor = c.bg,
+    snackbarHost = {
+      SnackbarHost(snackbarHostState) { data ->
+        Snackbar(
+          snackbarData = data,
+          containerColor = c.ink,
+          contentColor = c.bg,
+          actionColor = if (c.isDark) DarkSnackbarAction else c.accent
+        )
+      }
+    },
     bottomBar = { BottomBar(selected = selectedTab, onSelect = { selectedTab = it }) }
   ) { innerPadding ->
-    Box(modifier = Modifier.fillMaxSize().padding(innerPadding).background(BackgroundDark)) {
+    Box(modifier = Modifier.fillMaxSize().padding(innerPadding).background(c.bg)) {
       when (Tab.entries[selectedTab]) {
         Tab.Today -> {
           val state by homeViewModel.uiState.collectAsStateWithLifecycle()
-          HomeScreen(state = state, onEvent = homeViewModel::onEvent)
+          HomeScreen(
+            state = state,
+            onEvent = homeViewModel::onEvent,
+            onTakePhoto = takePhoto,
+            onPickPhoto = pickPhoto
+          )
         }
         Tab.Dietitian ->
-          if (showMemory) {
-            val memoryViewModel: MemoryViewModel = hiltViewModel()
-            val memories by memoryViewModel.memories.collectAsStateWithLifecycle()
-            MemoryScreen(
-              memories = memories,
-              onAdd = memoryViewModel::add,
-              onEdit = memoryViewModel::edit,
-              onDelete = memoryViewModel::delete,
-              onBack = { showMemory = false }
-            )
-          } else {
-            ChatTab(
-              chatViewModel = chatViewModel,
-              profileViewModel = profileViewModel,
-              onOpenMemory = { showMemory = true }
-            )
-          }
+          DietitianTab(
+            chatViewModel = chatViewModel,
+            profileViewModel = profileViewModel,
+            showMemory = showMemory,
+            onShowMemory = { showMemory = it },
+            onOpenProfile = { selectedTab = Tab.Profile.ordinal },
+            onTakePhoto = takePhoto,
+            onPickPhoto = pickPhoto
+          )
         Tab.Analytics -> {
           val state by historyViewModel.uiState.collectAsStateWithLifecycle()
+          val weights by profileViewModel.weightHistory.collectAsStateWithLifecycle()
           AnalyticsScreen(
-            weeklySummaries = state.summaries,
-            allMeals = state.allMeals,
+            summaries = state.summaries,
+            weights = weights,
             targetCalories = state.profile.targetDailyCalories,
-            maintenanceCalories = state.profile.tdeeMaintenanceCalories
+            targetProtein = state.profile.targetDailyProteinGrams
           )
         }
         Tab.Logs -> {
@@ -166,86 +220,128 @@ fun AppRoot() {
   }
 }
 
+/** Five tabs; the selected one sits in a turmeric pill. */
 @Composable
 private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
-  NavigationBar(containerColor = SurfaceDark, contentColor = PrimaryBlue) {
-    Tab.entries.forEach { tab ->
-      NavigationBarItem(
-        selected = selected == tab.ordinal,
-        onClick = { onSelect(tab.ordinal) },
-        icon = { Icon(tab.icon, contentDescription = tab.label) },
-        label = { Text(tab.label) },
-        colors =
-          NavigationBarItemDefaults.colors(
-            selectedIconColor = Color.White,
-            selectedTextColor = Color.White,
-            indicatorColor = PrimaryBlue,
-            unselectedIconColor = TextSecondary,
-            unselectedTextColor = TextSecondary
+  val c = Tiffin.colors
+  Column(modifier = Modifier.fillMaxWidth().background(c.surface)) {
+    Rule()
+    Row(
+      modifier =
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 10.dp)
+    ) {
+      Tab.entries.forEach { tab ->
+        val active = selected == tab.ordinal
+        Column(
+          modifier =
+            Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).clickable(
+              role = Role.Tab
+            ) {
+              onSelect(tab.ordinal)
+            },
+          horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+          Box(
+            modifier =
+              Modifier.width(58.dp)
+                .heightIn(min = 30.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(if (active) c.accent else Color.Transparent),
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(
+              tab.icon,
+              contentDescription = null,
+              tint = if (active) c.onAccent else c.ink2,
+              modifier = Modifier.size(22.dp)
+            )
+          }
+          Text(
+            tab.label,
+            color = if (active) c.ink else c.ink2,
+            fontSize = 12.sp,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.padding(top = 3.dp)
           )
-      )
+        }
+      }
     }
   }
 }
 
 @Composable
-private fun ChatTab(
+private fun DietitianTab(
   chatViewModel: DietitianChatViewModel,
   profileViewModel: ProfileViewModel,
-  onOpenMemory: () -> Unit
+  showMemory: Boolean,
+  onShowMemory: (Boolean) -> Unit,
+  onOpenProfile: () -> Unit,
+  onTakePhoto: () -> Unit,
+  onPickPhoto: () -> Unit
 ) {
-  val context = LocalContext.current
+  val memoryViewModel: MemoryViewModel = hiltViewModel()
   val profile by profileViewModel.profile.collectAsStateWithLifecycle()
   val messages by chatViewModel.messages.collectAsStateWithLifecycle()
   val loading by chatViewModel.isLoading.collectAsStateWithLifecycle()
   val pendingImage by chatViewModel.pendingImage.collectAsStateWithLifecycle()
   val setupActive by chatViewModel.profileSetup.collectAsStateWithLifecycle()
+  val memories by memoryViewModel.memories.collectAsStateWithLifecycle()
 
-  val photoPicker =
-    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-      if (uri != null) chatViewModel.attachImage(uri)
+  val hasKey = profile.activeApiKey.isNotBlank()
+  // A new user is interviewed straight away; later visits only show a hint.
+  var interviewOffered by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(hasKey, profile.profileConfigured) {
+    if (!interviewOffered && hasKey && !profile.profileConfigured && messages.isEmpty()) {
+      interviewOffered = true
+      if (!setupActive && !loading) chatViewModel.startProfileSetup()
     }
-  // The camera app can outlive our process, so the target Uri must survive recreation.
-  var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-  val takePicture =
-    rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-      val uri = cameraUri
-      if (saved && uri != null) chatViewModel.attachImage(uri)
-      cameraUri = null
+  }
+
+  val view =
+    when {
+      showMemory -> DietitianView.Memory
+      setupActive -> DietitianView.Setup
+      else -> DietitianView.Chat
+    }
+  val hint =
+    when {
+      !hasKey -> SetupHint.AddApiKey
+      !profile.profileConfigured && !setupActive -> SetupHint.SetUpProfile
+      else -> null
     }
 
-  DietitianChatScreen(
+  DietitianScreen(
+    view = view,
+    onViewChange = { target ->
+      when (target) {
+        DietitianView.Chat -> {
+          onShowMemory(false)
+          chatViewModel.showChat()
+        }
+        DietitianView.Setup -> {
+          onShowMemory(false)
+          chatViewModel.showSetup()
+        }
+        DietitianView.Memory -> onShowMemory(true)
+      }
+    },
     messages = messages,
     isLoading = loading,
     pendingImage = pendingImage,
-    userName = profile.displayName,
-    setupHint =
-      when {
-        profile.activeApiKey.isBlank() ->
-          "Add your ${profile.primaryAiProvider} API key in Profile to start chatting."
-        !profile.profileConfigured && !setupActive ->
-          "Let your dietitian set up your profile and daily targets. Tap here to start."
-        else -> null
-      },
-    onSetupClick = { if (profile.activeApiKey.isNotBlank()) chatViewModel.startProfileSetup() },
+    memories = memories,
+    providerName = profile.provider.displayName,
+    setupHint = hint,
+    onHintClick = { if (!hasKey) onOpenProfile() else chatViewModel.startProfileSetup() },
     onSend = chatViewModel::send,
-    onTakePhoto = {
-      val dir = File(context.cacheDir, "camera").apply { mkdirs() }
-      dir.listFiles()?.forEach { it.delete() } // drop photos from earlier sessions
-      val file = File.createTempFile("meal_", ".jpg", dir)
-      val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-      cameraUri = uri
-      takePicture.launch(uri)
-    },
-    onPickFromGallery = {
-      photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    },
+    onTakePhoto = onTakePhoto,
+    onPickFromGallery = onPickPhoto,
     onClearImage = chatViewModel::clearImage,
     onSaveMeal = chatViewModel::saveMeal,
     onApplyProposal = chatViewModel::applyProposal,
-    onStartSetup = chatViewModel::startProfileSetup,
-    onOpenMemory = onOpenMemory,
-    onNewChat = chatViewModel::newChat
+    onNewChat = chatViewModel::newChat,
+    onAddMemory = memoryViewModel::add,
+    onEditMemory = memoryViewModel::edit,
+    onDeleteMemory = memoryViewModel::delete
   )
 }
 

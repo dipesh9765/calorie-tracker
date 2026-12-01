@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- The app now uses the Tiffin design: deep-green surfaces with a turmeric accent, in light and dark (Profile > Appearance: System, Light or Dark). Today opens on a plate that fills by protein, carbs and fat, with water pips and a creatine switch; Analytics answers three questions (protein, calories against plan, weight); Logs expand day by day; the Dietitian tab has Chat, Profile setup and Memory views.
+- The dietitian offers tap-to-answer options for short questions (sex, goal, training days, and so on). A new user with an API key is interviewed as soon as they open the Dietitian tab.
+- Meals can be logged from a photo on Today as well as in the Dietitian tab.
+
+### Fixed
+- API keys could not be saved on real devices: the Android Keystore refuses a caller-supplied encryption IV, so encrypting any key threw. The cipher now lets the Keystore pick the IV.
+- The "add your API key" banner in the Dietitian tab did nothing when tapped; it now opens Profile.
+
 ## 1.1.0
 
 ### Added

@@ -58,6 +58,8 @@ data class ChatMessageUi(
   val meal: Meal? = null,
   val mealState: MealCardState = MealCardState.PENDING,
   val memoryNotes: List<String> = emptyList(),
+  /** Tap-to-answer suggestions; only shown while this is the latest message. */
+  val options: List<String> = emptyList(),
   val proposal: ProfileProposal? = null,
   val proposalReview: ProposalReview? = null,
   /** Reuses [MealCardState]: SAVED means the targets were applied to the profile. */
@@ -100,6 +102,8 @@ constructor(
   private val planner = GoalPlanner()
   private val reviewer = ProposalReviewer(planner)
   private var nextId = 1L
+  private var stashedChat: List<ChatMessageUi> = emptyList()
+  private var stashedSetup: List<ChatMessageUi> = emptyList()
 
   fun attachImage(uri: Uri) {
     viewModelScope.launch {
@@ -117,20 +121,48 @@ constructor(
     _pendingImage.value = null
   }
 
+  /** Clears the visible conversation; in setup mode this restarts the interview. */
   fun newChat() {
     if (_isLoading.value) return
+    if (_profileSetup.value) {
+      startProfileSetup()
+      return
+    }
     _messages.value = emptyList()
     _pendingImage.value = null
-    _profileSetup.value = false
   }
 
   /** Starts a fresh conversation in which the dietitian interviews the user to build a profile. */
   fun startProfileSetup() {
     if (_isLoading.value) return
+    if (!_profileSetup.value) stashedChat = _messages.value
+    stashedSetup = emptyList()
     _messages.value = emptyList()
     _pendingImage.value = null
     _profileSetup.value = true
     send(SETUP_OPENER)
+  }
+
+  /** Shows the normal chat again; an unfinished interview is kept for when the user returns. */
+  fun showChat() {
+    if (!_profileSetup.value || _isLoading.value) return
+    stashedSetup = _messages.value
+    _messages.value = stashedChat
+    _pendingImage.value = null
+    _profileSetup.value = false
+  }
+
+  /** Shows the interview, resuming an earlier one or starting a new one. */
+  fun showSetup() {
+    if (_profileSetup.value || _isLoading.value) return
+    if (stashedSetup.isEmpty()) {
+      startProfileSetup()
+      return
+    }
+    stashedChat = _messages.value
+    _messages.value = stashedSetup
+    _pendingImage.value = null
+    _profileSetup.value = true
   }
 
   fun send(rawText: String) {
@@ -195,6 +227,7 @@ constructor(
                 questions = r.questions,
                 meal = r.meal,
                 memoryNotes = notes,
+                options = r.options,
                 proposal = r.profile,
                 proposalReview = review,
                 historyText = historyTextFor(r.message, r.questions, r.meal, r.profile, review)
