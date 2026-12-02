@@ -360,7 +360,7 @@ fun DetailsAndTargets(
           )
         }
       )
-      TiffinButton("Redo with your dietitian", onSetupWithDietitian)
+      TiffinButton("Re-profile with your dietitian", onSetupWithDietitian)
     }
     if (keepAiTargets) {
       TiffinButton("Use the formula instead", { keepAiTargets = false })

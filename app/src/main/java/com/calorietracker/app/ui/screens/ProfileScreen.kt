@@ -45,6 +45,21 @@ fun ProfileScreen(
         )
       }
     }
+    item {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TiffinButton(
+          text =
+            if (userProfile.profileConfigured) "Re-profile with your dietitian"
+            else "Set up with your dietitian",
+          onClick = onSetupWithDietitian,
+          primary = true
+        )
+        SubText(
+          "Weight, goal or training changed? Your dietitian asks a few questions and proposes " +
+            "new targets. Nothing changes until you apply them."
+        )
+      }
+    }
     item { DetailsAndTargets(userProfile, weightHistory, onSaveProfile, onSetupWithDietitian) }
     item { ProviderSection(userProfile, onSaveProfile) }
     item { AppearanceSection(userProfile, onSaveProfile) }

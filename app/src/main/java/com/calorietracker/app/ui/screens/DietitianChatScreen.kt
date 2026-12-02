@@ -78,7 +78,8 @@ private val QUICK_ACTIONS =
 /** What the banner above the conversation asks the user to do first, if anything. */
 enum class SetupHint {
   AddApiKey,
-  SetUpProfile
+  SetUpProfile,
+  UpdateProfile
 }
 
 /** Inputs and callbacks for the Dietitian tab; the three views share one frame and one composer. */
@@ -230,6 +231,9 @@ private fun HintBanner(hint: SetupHint, providerName: String, onClick: () -> Uni
       SetupHint.SetUpProfile ->
         "Set up your profile" to
           "Your dietitian will ask a few questions and work out your daily targets. Tap to start."
+      SetupHint.UpdateProfile ->
+        "Time to update your profile?" to
+          "It has been a while since your last weigh-in. Tap to update your weight and targets."
     }
   Column(
     modifier =

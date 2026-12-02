@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.calorietracker.app.domain.usecase.ProfileFreshness
 import com.calorietracker.app.presentation.DietitianChatViewModel
 import com.calorietracker.app.presentation.UiEffect
 import com.calorietracker.app.presentation.history.HistoryViewModel
@@ -71,6 +72,7 @@ import com.calorietracker.app.ui.screens.ProfileScreen
 import com.calorietracker.app.ui.screens.SetupHint
 import com.calorietracker.app.ui.theme.Tiffin
 import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
 
@@ -286,6 +288,7 @@ private fun DietitianTab(
   val pendingImage by chatViewModel.pendingImage.collectAsStateWithLifecycle()
   val setupActive by chatViewModel.profileSetup.collectAsStateWithLifecycle()
   val memories by memoryViewModel.memories.collectAsStateWithLifecycle()
+  val weights by profileViewModel.weightHistory.collectAsStateWithLifecycle()
 
   val hasKey = profile.activeApiKey.isNotBlank()
   // A new user is interviewed straight away; later visits only show a hint.
@@ -307,6 +310,8 @@ private fun DietitianTab(
     when {
       !hasKey -> SetupHint.AddApiKey
       !profile.profileConfigured && !setupActive -> SetupHint.SetUpProfile
+      !setupActive && ProfileFreshness.isStale(weights.firstOrNull()?.dateIso, LocalDate.now()) ->
+        SetupHint.UpdateProfile
       else -> null
     }
 
