@@ -33,7 +33,7 @@ class AppSmokeTest {
 
   @Test
   fun `the app starts on the Today screen with the full navigation bar`() {
-    compose.onNodeWithText("Meals · 0").assertExists()
+    compose.onNodeWithText("MEALS · 0").assertExists()
     listOf("Today", "Coach", "History", "Profile").forEach {
       compose.onNode(hasText(it) and hasClickAction()).assertExists()
     }
@@ -49,7 +49,7 @@ class AppSmokeTest {
   @Test
   fun `every tab can be opened without crashing`() {
     listOf("Coach", "History", "Profile", "Today").forEach(::openTab)
-    compose.onNodeWithText("Meals · 0").assertExists()
+    compose.onNodeWithText("MEALS · 0").assertExists()
   }
 
   @Test
