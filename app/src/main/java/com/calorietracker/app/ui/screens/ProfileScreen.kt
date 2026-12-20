@@ -1,6 +1,5 @@
 package com.calorietracker.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.data.local.WeightEntity
 import com.calorietracker.app.data.model.UserProfile
+import com.calorietracker.app.ui.components.LargeTitle
 import com.calorietracker.app.ui.theme.*
 
 @Composable
@@ -26,7 +26,7 @@ fun ProfileScreen(
   onSaveProfile: (UserProfile) -> Unit,
   onSetupWithDietitian: () -> Unit,
   onExportJson: () -> Unit,
-  onExportCsv: () -> Unit
+  onExportCsv: () -> Unit,
 ) {
   var selectedProvider by remember { mutableStateOf(userProfile.provider.displayName) }
   var geminiKey by remember { mutableStateOf(userProfile.geminiApiKey) }
@@ -38,20 +38,17 @@ fun ProfileScreen(
   var claudeModel by remember { mutableStateOf(userProfile.claudeModel) }
 
   LazyColumn(
-    modifier = Modifier.fillMaxSize().background(BackgroundDark).padding(16.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
+    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
     item {
-      Text(
-        text = "Profile & Settings",
-        color = Color.White,
-        fontSize = 24.sp,
-        fontWeight = FontWeight.Bold
-      )
+      LargeTitle(title = "Profile")
       Text(
         text = "Your details, daily targets and AI settings",
         color = TextSecondary,
-        fontSize = 13.sp
+        fontSize = 14.sp,
+        modifier = Modifier.padding(start = 2.dp),
       )
     }
 
@@ -60,7 +57,7 @@ fun ProfileScreen(
         profile = userProfile,
         weightHistory = weightHistory,
         onSave = onSaveProfile,
-        onSetupWithDietitian = onSetupWithDietitian
+        onSetupWithDietitian = onSetupWithDietitian,
       )
     }
 
@@ -69,21 +66,21 @@ fun ProfileScreen(
       Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceDark),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
       ) {
         Column(modifier = Modifier.padding(16.dp)) {
           Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
               imageVector = Icons.Default.Key,
               contentDescription = "AI Keys",
-              tint = AccentOrange
+              tint = AccentOrange,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
               "AI Handshake & Provider Keys",
-              color = Color.White,
+              color = TextPrimary,
               fontWeight = FontWeight.Bold,
-              fontSize = 15.sp
+              fontSize = 15.sp,
             )
           }
 
@@ -91,13 +88,13 @@ fun ProfileScreen(
             text = "Select active AI provider and enter your API Key:",
             color = TextSecondary,
             fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
           )
 
           val providers = listOf("Gemini", "OpenAI", "Claude")
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
             providers.forEach { provider ->
               FilterChip(
@@ -107,8 +104,8 @@ fun ProfileScreen(
                 colors =
                   FilterChipDefaults.filterChipColors(
                     selectedContainerColor = PrimaryBlue,
-                    selectedLabelColor = Color.White
-                  )
+                    selectedLabelColor = Color.White,
+                  ),
               )
             }
           }
@@ -123,7 +120,7 @@ fun ProfileScreen(
                   onValueChange = { geminiKey = it },
                   label = { Text("Gemini API Key") },
                   modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
+                  singleLine = true,
                 )
                 OutlinedTextField(
                   value = geminiModel,
@@ -131,7 +128,7 @@ fun ProfileScreen(
                   label = { Text("Gemini Model Name") },
                   placeholder = { Text("e.g. gemini-3.8-flash") },
                   modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
+                  singleLine = true,
                 )
               }
             "OpenAI" ->
@@ -141,7 +138,7 @@ fun ProfileScreen(
                   onValueChange = { openAiKey = it },
                   label = { Text("OpenAI API Key") },
                   modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
+                  singleLine = true,
                 )
                 OutlinedTextField(
                   value = openAiModel,
@@ -149,7 +146,7 @@ fun ProfileScreen(
                   label = { Text("OpenAI Model Name") },
                   placeholder = { Text("e.g. gpt-6-luna") },
                   modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
+                  singleLine = true,
                 )
               }
             "Claude" ->
@@ -159,7 +156,7 @@ fun ProfileScreen(
                   onValueChange = { claudeKey = it },
                   label = { Text("Claude API Key") },
                   modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
+                  singleLine = true,
                 )
                 OutlinedTextField(
                   value = claudeModel,
@@ -167,7 +164,7 @@ fun ProfileScreen(
                   label = { Text("Claude Model Name") },
                   placeholder = { Text("e.g. claude-sonnet-5-5") },
                   modifier = Modifier.fillMaxWidth(),
-                  singleLine = true
+                  singleLine = true,
                 )
               }
           }
@@ -182,12 +179,12 @@ fun ProfileScreen(
                   claudeApiKey = claudeKey,
                   geminiModel = geminiModel,
                   openAiModel = openAiModel,
-                  claudeModel = claudeModel
+                  claudeModel = claudeModel,
                 )
               onSaveProfile(updated)
             },
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
           ) {
             Text("Save Configuration", color = Color.White, fontWeight = FontWeight.Bold)
           }
@@ -200,21 +197,21 @@ fun ProfileScreen(
       Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceDark),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
       ) {
         Column(modifier = Modifier.padding(16.dp)) {
           Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
               imageVector = Icons.Default.Download,
               contentDescription = "Export",
-              tint = AccentEmerald
+              tint = AccentEmerald,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
               "Local Data Backup & Export",
-              color = Color.White,
+              color = TextPrimary,
               fontWeight = FontWeight.Bold,
-              fontSize = 15.sp
+              fontSize = 15.sp,
             )
           }
 
@@ -222,27 +219,27 @@ fun ProfileScreen(
             text = "Export all your meal logs & nutrition records to device storage:",
             color = TextSecondary,
             fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
           )
 
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             Button(
               onClick = onExportJson,
               modifier = Modifier.weight(1f),
-              colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard)
+              colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard),
             ) {
-              Text("Export JSON", color = Color.White)
+              Text("Export JSON", color = TextPrimary)
             }
 
             Button(
               onClick = onExportCsv,
               modifier = Modifier.weight(1f),
-              colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard)
+              colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard),
             ) {
-              Text("Export CSV", color = Color.White)
+              Text("Export CSV", color = TextPrimary)
             }
           }
         }

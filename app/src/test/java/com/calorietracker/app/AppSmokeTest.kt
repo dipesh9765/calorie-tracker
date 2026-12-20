@@ -33,23 +33,23 @@ class AppSmokeTest {
 
   @Test
   fun `the app starts on the Today screen with the full navigation bar`() {
-    compose.onNodeWithText("Log What You Ate").assertExists()
-    listOf("Today", "Dietitian", "Analytics", "Logs", "Profile").forEach {
+    compose.onNodeWithText("Meals · 0").assertExists()
+    listOf("Today", "Coach", "History", "Profile").forEach {
       compose.onNode(hasText(it) and hasClickAction()).assertExists()
     }
   }
 
   @Test
   fun `a new user sees empty states and the water tracker`() {
-    compose.onNodeWithText("Today's Logged Meals (0)").assertExists()
+    compose.onNodeWithText("Nothing logged yet").assertExists()
     compose.onNodeWithText("Water").assertExists()
     compose.onNodeWithText("+250 ml").assertExists()
   }
 
   @Test
   fun `every tab can be opened without crashing`() {
-    listOf("Dietitian", "Analytics", "Logs", "Profile", "Today").forEach(::openTab)
-    compose.onNodeWithText("Log What You Ate").assertExists()
+    listOf("Coach", "History", "Profile", "Today").forEach(::openTab)
+    compose.onNodeWithText("Meals · 0").assertExists()
   }
 
   @Test

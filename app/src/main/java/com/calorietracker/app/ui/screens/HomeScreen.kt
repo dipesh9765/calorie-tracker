@@ -1,337 +1,382 @@
 package com.calorietracker.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.domain.model.Meal
 import com.calorietracker.app.presentation.home.HomeUiEvent
 import com.calorietracker.app.presentation.home.HomeUiState
-import com.calorietracker.app.ui.components.DeleteConfirmationDialog
-import com.calorietracker.app.ui.components.LiquidBubbleProgress
+import com.calorietracker.app.ui.components.CalorieRing
+import com.calorietracker.app.ui.components.ConfirmDeleteSheet
+import com.calorietracker.app.ui.components.EmptyState
+import com.calorietracker.app.ui.components.HeaderAction
+import com.calorietracker.app.ui.components.InsetCard
+import com.calorietracker.app.ui.components.LargeTitle
 import com.calorietracker.app.ui.components.MacroCard
+import com.calorietracker.app.ui.components.SectionLabel
+import com.calorietracker.app.ui.components.SelectionToolbar
 import com.calorietracker.app.ui.components.WaterCard
-import com.calorietracker.app.ui.theme.*
+import com.calorietracker.app.ui.components.appendSpoken
+import com.calorietracker.app.ui.components.mealItems
+import com.calorietracker.app.ui.components.rememberHaptics
+import com.calorietracker.app.ui.components.rememberSelectionState
+import com.calorietracker.app.ui.components.rememberVoiceInput
+import com.calorietracker.app.ui.theme.AccentEmerald
+import com.calorietracker.app.ui.theme.AccentOrange
+import com.calorietracker.app.ui.theme.AccentPurple
+import com.calorietracker.app.ui.theme.PrimaryBlue
+import com.calorietracker.app.ui.theme.SurfaceCard
+import com.calorietracker.app.ui.theme.SurfaceDark
+import com.calorietracker.app.ui.theme.TextPrimary
+import com.calorietracker.app.ui.theme.TextSecondary
+import com.calorietracker.app.ui.theme.TextTertiary
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
-  val userProfile = state.profile
-  val todayMeals = state.todayMeals
-  val todayTotalCalories = state.totals.calories
-  val todayTotalProtein = state.totals.protein
-  val todayTotalCarbs = state.totals.carbs
-  val todayTotalFat = state.totals.fat
-  val creatineTaken = state.dailyLog.creatineTaken
-  val coachAdvice = state.coachAdvice
-  val isLoadingAi = state.isLoadingAi
+  val profile = state.profile
+  val meals = state.todayMeals
   val macroTargets =
     remember(
-      userProfile.targetDailyCalories,
-      userProfile.targetDailyProteinGrams,
-      userProfile.targetDailyCarbsGrams,
-      userProfile.targetDailyFatGrams
+      profile.targetDailyCalories,
+      profile.targetDailyProteinGrams,
+      profile.targetDailyCarbsGrams,
+      profile.targetDailyFatGrams,
     ) {
-      userProfile.macroTargets()
+      profile.macroTargets()
     }
-  var mealInputText by remember { mutableStateOf("") }
-  var mealPendingDelete by remember { mutableStateOf<Meal?>(null) }
+  val haptics = rememberHaptics()
+  val selection = rememberSelectionState<String>()
+  var pendingDelete by remember { mutableStateOf<List<Meal>?>(null) }
+  val today = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM")) }
 
-  // Deletion confirmation dialog
-  mealPendingDelete?.let { meal ->
-    DeleteConfirmationDialog(
-      foodName = meal.foodName,
-      dateIso = meal.dateIso,
+  BackHandler(enabled = selection.active) { selection.exit() }
+
+  pendingDelete?.let { toDelete ->
+    ConfirmDeleteSheet(
+      title = "Delete ${toDelete.size} ${if (toDelete.size == 1) "meal" else "meals"}?",
+      message = "Your calories and macros will update. You can undo right after.",
+      confirmLabel = "Delete ${toDelete.size} ${if (toDelete.size == 1) "Meal" else "Meals"}",
       onConfirm = {
-        onEvent(HomeUiEvent.DeleteMeal(meal))
-        mealPendingDelete = null
+        onEvent(HomeUiEvent.DeleteMeals(toDelete))
+        selection.exit()
+        pendingDelete = null
       },
-      onDismiss = { mealPendingDelete = null }
+      onDismiss = { pendingDelete = null },
     )
   }
 
-  LazyColumn(
-    modifier = Modifier.fillMaxSize().background(BackgroundDark).padding(16.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
-  ) {
-    // Top Header
-    item {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Column {
-          Text(
-            text = "Hello, ${userProfile.displayName}",
-            color = Color.White,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-          )
-          Text(
-            text =
-              "Goal: ${userProfile.weightKg.toInt()}kg → ${userProfile.targetWeightKg.toInt()}kg (${userProfile.targetDailyCalories} kcal)",
-            color = TextSecondary,
-            fontSize = 13.sp
-          )
-        }
-
-        // Creatine Pill Toggle
-        Button(
-          onClick = { onEvent(HomeUiEvent.ToggleCreatine) },
-          colors =
-            ButtonDefaults.buttonColors(
-              containerColor = if (creatineTaken) AccentEmerald else SurfaceCard
-            ),
-          shape = RoundedCornerShape(20.dp),
-          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-        ) {
-          Icon(
-            imageVector = if (creatineTaken) Icons.Default.Check else Icons.Default.FitnessCenter,
-            contentDescription = "Creatine",
-            tint = if (creatineTaken) Color.Black else Color.White,
-            modifier = Modifier.size(16.dp)
-          )
-          Spacer(modifier = Modifier.width(6.dp))
-          Text(
-            text = if (creatineTaken) "Creatine 5g Done" else "+ 5g Creatine",
-            color = if (creatineTaken) Color.Black else Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
-          )
-        }
-      }
-    }
-
-    // Circular Liquid Progress View (Reference Design)
-    item {
-      Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center
-      ) {
-        LiquidBubbleProgress(
-          currentCalories = todayTotalCalories,
-          targetCalories = userProfile.targetDailyCalories
-        )
-      }
-    }
-
-    // Macro Cards Row (Protein, Carbs, Fat)
-    item {
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        MacroCard(
-          label = "Protein",
-          currentGrams = todayTotalProtein,
-          targetGrams = userProfile.targetDailyProteinGrams,
-          color = PrimaryBlue,
-          modifier = Modifier.weight(1f)
-        )
-        MacroCard(
-          label = "Carbs",
-          currentGrams = todayTotalCarbs,
-          targetGrams = macroTargets.carbsGrams,
-          color = AccentOrange,
-          modifier = Modifier.weight(1f)
-        )
-        MacroCard(
-          label = "Fat",
-          currentGrams = todayTotalFat,
-          targetGrams = macroTargets.fatGrams,
-          color = AccentPurple,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-
-    // Water intake
-    item {
-      WaterCard(
-        liters = state.dailyLog.waterLiters,
-        targetLiters = userProfile.targetWaterLiters,
-        onAdd = { ml -> onEvent(HomeUiEvent.AddWater(ml)) }
-      )
-    }
-
-    // AI Nutritionist Advice Callout Card
-    item {
-      Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-          Icon(
-            imageVector = Icons.Default.Lightbulb,
-            contentDescription = "Coach Advice",
-            tint = AccentOrange,
-            modifier = Modifier.size(24.dp)
-          )
-          Spacer(modifier = Modifier.width(12.dp))
-          Column {
-            Text(
-              text = "AI Coach Recommendation",
-              color = Color.White,
-              fontSize = 15.sp,
-              fontWeight = FontWeight.Bold
-            )
-            Text(
-              text =
-                coachAdvice.ifEmpty {
-                  val remainingP =
-                    (userProfile.targetDailyProteinGrams - todayTotalProtein).coerceAtLeast(0f)
-                  "You need ${remainingP.toInt()}g more protein to hit your ${userProfile.targetDailyProteinGrams.toInt()}g target today. Ask your dietitian for ideas that fit the rest of your day."
-                },
-              color = TextSecondary,
-              fontSize = 13.sp,
-              modifier = Modifier.padding(top = 4.dp)
-            )
-          }
-        }
-      }
-    }
-
-    // Meal Input Field (Natural Language Logging)
-    item {
-      Column {
-        Text(
-          text = "Log What You Ate",
-          color = Color.White,
-          fontSize = 16.sp,
-          fontWeight = FontWeight.Bold,
-          modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-          OutlinedTextField(
-            value = mealInputText,
-            onValueChange = { mealInputText = it },
-            placeholder = {
-              Text("e.g. 2 rotis with dal and sabzi", color = TextSecondary, fontSize = 13.sp)
-            },
-            modifier = Modifier.weight(1f),
-            colors =
-              OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = PrimaryBlue,
-                unfocusedBorderColor = SurfaceCard,
-                focusedContainerColor = SurfaceDark,
-                unfocusedContainerColor = SurfaceDark,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
-              ),
-            shape = RoundedCornerShape(14.dp)
-          )
-
-          Spacer(modifier = Modifier.width(8.dp))
-
-          IconButton(
-            onClick = {
-              if (mealInputText.isNotBlank() && !isLoadingAi) {
-                onEvent(HomeUiEvent.SubmitMealInput(mealInputText))
-                mealInputText = ""
-              }
-            },
-            modifier = Modifier.size(52.dp).clip(CircleShape).background(PrimaryBlue)
-          ) {
-            if (isLoadingAi) {
-              CircularProgressIndicator(
-                color = Color.White,
-                modifier = Modifier.size(24.dp),
-                strokeWidth = 2.dp
-              )
-            } else {
-              Icon(
-                imageVector = Icons.Default.Send,
-                contentDescription = "Log Meal",
-                tint = Color.White
-              )
-            }
-          }
-        }
-      }
-    }
-
-    // Today's Meals Section Header
-    item {
-      Text(
-        text = "Today's Logged Meals (${todayMeals.size})",
-        color = Color.White,
-        fontSize = 16.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 8.dp)
-      )
-    }
-
-    if (todayMeals.isEmpty()) {
+  Box(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+      modifier = Modifier.fillMaxSize(),
+      contentPadding =
+        PaddingValues(
+          start = 16.dp,
+          end = 16.dp,
+          top = 8.dp,
+          bottom = if (selection.active) 110.dp else 24.dp,
+        ),
+      verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
       item {
-        Text(
-          text = "No meals logged yet today. Type what you ate above!",
-          color = TextSecondary,
-          fontSize = 13.sp,
-          modifier = Modifier.padding(vertical = 12.dp)
-        )
+        LargeTitle(title = "Today", eyebrow = today) {
+          CreatineChip(taken = state.dailyLog.creatineTaken) { onEvent(HomeUiEvent.ToggleCreatine) }
+        }
       }
-    } else {
-      items(todayMeals) { meal ->
-        Card(
-          colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-          shape = RoundedCornerShape(12.dp),
-          modifier = Modifier.fillMaxWidth()
-        ) {
-          Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = meal.foodName,
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
-              )
-              Text(
-                text = "${meal.portionDescription} • ${meal.proteinGrams}g Protein",
-                color = TextSecondary,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 2.dp)
-              )
-            }
 
+      item {
+        InsetCard {
+          Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+          ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Text(
-                text = "${meal.calories} kcal",
-                color = PrimaryBlue,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
+              CalorieRing(
+                currentCalories = state.totals.calories,
+                targetCalories = profile.targetDailyCalories,
               )
-              Spacer(modifier = Modifier.width(8.dp))
-              IconButton(onClick = { mealPendingDelete = meal }, modifier = Modifier.size(32.dp)) {
-                Icon(
-                  imageVector = Icons.Default.DeleteOutline,
-                  contentDescription = "Delete Log",
-                  tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                  modifier = Modifier.size(20.dp)
+              Column(
+                modifier = Modifier.weight(1f).padding(start = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+              ) {
+                BigStat("Eaten", "${state.totals.calories}", PrimaryBlue)
+                BigStat("Target", "${profile.targetDailyCalories}", TextPrimary)
+                Text(
+                  "${profile.weightKg.toInt()} → ${profile.targetWeightKg.toInt()} kg goal",
+                  color = TextSecondary,
+                  fontSize = 12.sp,
                 )
               }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+              MacroCard(
+                "Protein",
+                state.totals.protein,
+                profile.targetDailyProteinGrams,
+                PrimaryBlue,
+                Modifier.weight(1f),
+              )
+              MacroCard(
+                "Carbs",
+                state.totals.carbs,
+                macroTargets.carbsGrams,
+                AccentOrange,
+                Modifier.weight(1f),
+              )
+              MacroCard(
+                "Fat",
+                state.totals.fat,
+                macroTargets.fatGrams,
+                AccentPurple,
+                Modifier.weight(1f),
+              )
+            }
           }
         }
+      }
+
+      item {
+        MealComposer(isLoading = state.isLoadingAi) { onEvent(HomeUiEvent.SubmitMealInput(it)) }
+      }
+
+      item {
+        CoachTip(
+          text = state.coachAdvice,
+          proteinLeft = (profile.targetDailyProteinGrams - state.totals.protein).coerceAtLeast(0f),
+        )
+      }
+
+      item {
+        WaterCard(
+          liters = state.dailyLog.waterLiters,
+          targetLiters = profile.targetWaterLiters,
+          onAdd = { ml -> onEvent(HomeUiEvent.AddWater(ml)) },
+        )
+      }
+
+      item {
+        SectionLabel("Meals · ${meals.size}") {
+          if (meals.isNotEmpty()) {
+            HeaderAction(
+              text = if (selection.active) "Done" else "Select",
+              onClick = {
+                haptics.tick()
+                if (selection.active) selection.exit() else selection.enter()
+              },
+            )
+          }
+        }
+      }
+
+      if (meals.isEmpty()) {
+        item {
+          InsetCard {
+            EmptyState(
+              emoji = "🍽️",
+              title = "Nothing logged yet",
+              message = "Type or say what you ate above and I'll work out the calories.",
+            )
+          }
+        }
+      } else {
+        mealItems(
+          meals = meals,
+          selection = selection,
+          haptics = haptics,
+          onDelete = { meal -> onEvent(HomeUiEvent.DeleteMeal(meal)) },
+        )
+      }
+    }
+
+    SelectionToolbar(
+      visible = selection.active,
+      selectedCount = selection.selected.size,
+      totalCount = meals.size,
+      onSelectAll = {
+        haptics.tick()
+        selection.selectAll(meals.map { it.id })
+      },
+      onDeselectAll = {
+        haptics.tick()
+        selection.clearSelection()
+      },
+      onDelete = { pendingDelete = meals.filter { it.id in selection.selected } },
+      modifier = Modifier.align(Alignment.BottomCenter),
+    )
+  }
+}
+
+@Composable
+private fun BigStat(label: String, value: String, color: Color) {
+  Column {
+    Text(label, color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    Text(value, color = color, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+  }
+}
+
+@Composable
+private fun CreatineChip(taken: Boolean, onClick: () -> Unit) {
+  val haptics = rememberHaptics()
+  val tint = if (taken) AccentEmerald else TextSecondary
+  Row(
+    modifier =
+      Modifier.clip(RoundedCornerShape(50))
+        .background(if (taken) AccentEmerald.copy(alpha = 0.15f) else SurfaceDark)
+        .clickable {
+          haptics.tick()
+          onClick()
+        }
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    if (taken) {
+      Icon(
+        Icons.Default.Check,
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.size(14.dp),
+      )
+      Spacer(Modifier.width(4.dp))
+    }
+    Text(
+      if (taken) "Creatine done" else "+ Creatine 5 g",
+      color = tint,
+      fontSize = 13.sp,
+      fontWeight = FontWeight.SemiBold,
+    )
+  }
+}
+
+@Composable
+private fun CoachTip(text: String, proteinLeft: Float) {
+  Row(
+    modifier =
+      Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(16.dp))
+        .background(AccentOrange.copy(alpha = 0.12f))
+        .padding(14.dp),
+    verticalAlignment = Alignment.Top,
+  ) {
+    Text("💡", fontSize = 20.sp)
+    Column(modifier = Modifier.padding(start = 12.dp)) {
+      Text("Coach tip", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+      Text(
+        text =
+          text.ifEmpty {
+            "${proteinLeft.toInt()} g of protein to go today. Ask your dietitian for ideas that fit the rest of your day."
+          },
+        color = TextSecondary,
+        fontSize = 14.sp,
+        modifier = Modifier.padding(top = 2.dp),
+      )
+    }
+  }
+}
+
+/** Type or speak what you ate; the AI turns it into a logged meal. */
+@Composable
+private fun MealComposer(isLoading: Boolean, onSubmit: (String) -> Unit) {
+  var text by remember { mutableStateOf("") }
+  val focus = LocalFocusManager.current
+  val haptics = rememberHaptics()
+  val speak =
+    rememberVoiceInput(prompt = "Say what you ate") { spoken -> text = appendSpoken(text, spoken) }
+  val canSend = text.isNotBlank() && !isLoading
+
+  fun submit() {
+    if (!canSend) return
+    haptics.impact()
+    onSubmit(text)
+    text = ""
+    focus.clearFocus()
+  }
+
+  Row(
+    modifier =
+      Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(26.dp))
+        .background(SurfaceDark)
+        .padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    TextField(
+      value = text,
+      onValueChange = { text = it },
+      modifier = Modifier.weight(1f),
+      placeholder = {
+        Text("Log a meal, e.g. 2 rotis with dal", color = TextTertiary, fontSize = 15.sp)
+      },
+      maxLines = 4,
+      keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+      keyboardActions = KeyboardActions(onSend = { submit() }),
+      colors =
+        TextFieldDefaults.colors(
+          focusedContainerColor = Color.Transparent,
+          unfocusedContainerColor = Color.Transparent,
+          disabledContainerColor = Color.Transparent,
+          focusedIndicatorColor = Color.Transparent,
+          unfocusedIndicatorColor = Color.Transparent,
+          disabledIndicatorColor = Color.Transparent,
+        ),
+    )
+    Box(
+      modifier =
+        Modifier.size(40.dp)
+          .clip(CircleShape)
+          .background(if (isLoading || canSend) PrimaryBlue else SurfaceCard)
+          .clickable(enabled = !isLoading) { if (canSend) submit() else speak() },
+      contentAlignment = Alignment.Center,
+    ) {
+      when {
+        isLoading ->
+          CircularProgressIndicator(
+            color = Color.White,
+            modifier = Modifier.size(20.dp),
+            strokeWidth = 2.dp,
+          )
+        canSend ->
+          Icon(Icons.Default.ArrowUpward, contentDescription = "Log meal", tint = Color.White)
+        else -> Icon(Icons.Default.Mic, contentDescription = "Speak your meal", tint = PrimaryBlue)
       }
     }
   }

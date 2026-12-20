@@ -31,6 +31,10 @@ class MemoryViewModel @Inject constructor(private val repository: MemoryReposito
     viewModelScope.launch { repository.delete(id) }
   }
 
+  fun deleteMany(ids: Collection<Long>) {
+    viewModelScope.launch { ids.forEach { repository.delete(it) } }
+  }
+
   private companion object {
     const val STOP_TIMEOUT_MS = 5_000L
   }

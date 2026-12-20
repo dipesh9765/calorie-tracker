@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 data class HistoryUiState(
   val profile: UserProfile = UserProfile(),
   val allMeals: List<Meal> = emptyList(),
-  val summaries: List<DailyNutritionSummary> = emptyList()
+  val summaries: List<DailyNutritionSummary> = emptyList(),
 )
 
 /** State holder for the Analytics and Logs screens. */
@@ -39,7 +39,7 @@ class HistoryViewModel
 constructor(
   private val mealRepository: IMealRepository,
   getSummaries: GetDailyNutritionSummaryUseCase,
-  profileRepository: IUserProfileRepository
+  profileRepository: IUserProfileRepository,
 ) : ViewModel() {
   private val effectChannel = Channel<UiEffect>(Channel.BUFFERED)
 
@@ -65,6 +65,17 @@ constructor(
     viewModelScope.launch {
       mealRepository.deleteMeal(meal.id)
       effectChannel.send(UiEffect.MealDeleted(meal))
+    }
+  }
+
+  /** Deletes several meals at once and offers a single undo. */
+  fun deleteMeals(meals: List<Meal>) {
+    if (meals.isEmpty()) return
+    viewModelScope.launch {
+      meals.forEach { mealRepository.deleteMeal(it.id) }
+      effectChannel.send(
+        if (meals.size == 1) UiEffect.MealDeleted(meals.first()) else UiEffect.MealsDeleted(meals)
+      )
     }
   }
 

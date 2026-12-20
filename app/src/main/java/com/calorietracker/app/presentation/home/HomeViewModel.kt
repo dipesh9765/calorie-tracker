@@ -3,6 +3,7 @@ package com.calorietracker.app.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calorietracker.app.data.repository.MemoryRepository
+import com.calorietracker.app.domain.model.Meal
 import com.calorietracker.app.domain.model.totals
 import com.calorietracker.app.domain.repository.IDailyLogRepository
 import com.calorietracker.app.domain.repository.IMealRepository
@@ -39,7 +40,7 @@ constructor(
   private val dailyLogRepository: IDailyLogRepository,
   private val memoryRepository: MemoryRepository,
   profileRepository: IUserProfileRepository,
-  private val clock: Clock
+  private val clock: Clock,
 ) : ViewModel() {
   private val profileFlow = profileRepository.profile
   private val aiState = MutableStateFlow(AiState())
@@ -52,7 +53,7 @@ constructor(
         profileFlow,
         mealRepository.getMealsForDate(clock.todayIso()),
         dailyLogRepository.observe(clock.todayIso()),
-        aiState
+        aiState,
       ) { profile, meals, log, ai ->
         HomeUiState(
           profile = profile,
@@ -60,7 +61,7 @@ constructor(
           totals = meals.totals(),
           dailyLog = log,
           coachAdvice = ai.advice,
-          isLoadingAi = ai.loading
+          isLoadingAi = ai.loading,
         )
       }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
@@ -69,6 +70,7 @@ constructor(
     when (event) {
       is HomeUiEvent.SubmitMealInput -> submitMeal(event.mealText)
       is HomeUiEvent.DeleteMeal -> deleteMeal(event)
+      is HomeUiEvent.DeleteMeals -> deleteMeals(event.meals)
       is HomeUiEvent.UndoDelete -> viewModelScope.launch { mealRepository.insertMeal(event.meal) }
       HomeUiEvent.ToggleCreatine ->
         viewModelScope.launch {
@@ -83,6 +85,16 @@ constructor(
     viewModelScope.launch {
       mealRepository.deleteMeal(event.meal.id)
       effectChannel.send(UiEffect.MealDeleted(event.meal))
+    }
+  }
+
+  private fun deleteMeals(meals: List<Meal>) {
+    if (meals.isEmpty()) return
+    viewModelScope.launch {
+      meals.forEach { mealRepository.deleteMeal(it.id) }
+      effectChannel.send(
+        if (meals.size == 1) UiEffect.MealDeleted(meals.first()) else UiEffect.MealsDeleted(meals)
+      )
     }
   }
 

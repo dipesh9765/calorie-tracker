@@ -4,19 +4,25 @@ import android.Manifest
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -33,15 +39,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.calorietracker.app.domain.model.Meal
 import com.calorietracker.app.presentation.DietitianChatViewModel
 import com.calorietracker.app.presentation.UiEffect
 import com.calorietracker.app.presentation.history.HistoryViewModel
@@ -49,26 +60,27 @@ import com.calorietracker.app.presentation.home.HomeUiEvent
 import com.calorietracker.app.presentation.home.HomeViewModel
 import com.calorietracker.app.presentation.memory.MemoryViewModel
 import com.calorietracker.app.presentation.profile.ProfileViewModel
-import com.calorietracker.app.ui.screens.AnalyticsScreen
+import com.calorietracker.app.ui.components.rememberHaptics
 import com.calorietracker.app.ui.screens.DietitianChatScreen
+import com.calorietracker.app.ui.screens.HistoryScreen
 import com.calorietracker.app.ui.screens.HomeScreen
-import com.calorietracker.app.ui.screens.LogHistoryScreen
 import com.calorietracker.app.ui.screens.MemoryScreen
 import com.calorietracker.app.ui.screens.ProfileScreen
 import com.calorietracker.app.ui.theme.BackgroundDark
 import com.calorietracker.app.ui.theme.PrimaryBlue
+import com.calorietracker.app.ui.theme.Separator
 import com.calorietracker.app.ui.theme.SurfaceDark
-import com.calorietracker.app.ui.theme.TextSecondary
+import com.calorietracker.app.ui.theme.TextTertiary
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-  Today("Today", Icons.Default.Home),
-  Dietitian("Dietitian", Icons.Default.Chat),
-  Analytics("Analytics", Icons.Default.BarChart),
-  Logs("Logs", Icons.Default.History),
-  Profile("Profile", Icons.Default.Person)
+private enum class Tab(val label: String, val icon: ImageVector, val iconOutlined: ImageVector) {
+  Today("Today", Icons.Filled.Home, Icons.Outlined.Home),
+  Coach("Coach", Icons.Filled.ChatBubble, Icons.Outlined.ChatBubbleOutline),
+  History("History", Icons.Filled.Insights, Icons.Outlined.Insights),
+  Profile("Profile", Icons.Filled.Person, Icons.Outlined.Person)
 }
 
 /** Top-level screen: bottom navigation, snackbar host and the one-shot effect plumbing. */
@@ -89,77 +101,79 @@ fun AppRoot() {
     effects =
       remember { merge(homeViewModel.effects, historyViewModel.effects, profileViewModel.effects) },
     snackbarHostState = snackbarHostState,
-    onUndo = { meal ->
-      // Both screens write to the same table, so either ViewModel can restore the meal.
-      homeViewModel.onEvent(HomeUiEvent.UndoDelete(meal))
+    onUndo = { meals ->
+      // Both screens write to the same table, so either ViewModel can restore a meal.
+      meals.forEach { homeViewModel.onEvent(HomeUiEvent.UndoDelete(it)) }
     },
     onMessage = { text, long ->
       Toast.makeText(context, text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
-    }
+    },
   )
 
+  // Android back steps out of a sub-screen, then returns to Today, before leaving the app.
+  BackHandler(enabled = showMemory || selectedTab != Tab.Today.ordinal) {
+    if (showMemory) showMemory = false else selectedTab = Tab.Today.ordinal
+  }
+
+  val stateHolder = rememberSaveableStateHolder()
   Scaffold(
+    containerColor = BackgroundDark,
     snackbarHost = { SnackbarHost(snackbarHostState) },
-    bottomBar = { BottomBar(selected = selectedTab, onSelect = { selectedTab = it }) }
+    bottomBar = { BottomBar(selected = selectedTab, onSelect = { selectedTab = it }) },
   ) { innerPadding ->
     Box(modifier = Modifier.fillMaxSize().padding(innerPadding).background(BackgroundDark)) {
-      when (Tab.entries[selectedTab]) {
-        Tab.Today -> {
-          val state by homeViewModel.uiState.collectAsStateWithLifecycle()
-          HomeScreen(state = state, onEvent = homeViewModel::onEvent)
-        }
-        Tab.Dietitian ->
-          if (showMemory) {
-            val memoryViewModel: MemoryViewModel = hiltViewModel()
-            val memories by memoryViewModel.memories.collectAsStateWithLifecycle()
-            MemoryScreen(
-              memories = memories,
-              onAdd = memoryViewModel::add,
-              onEdit = memoryViewModel::edit,
-              onDelete = memoryViewModel::delete,
-              onBack = { showMemory = false }
-            )
-          } else {
-            ChatTab(
-              chatViewModel = chatViewModel,
-              profileViewModel = profileViewModel,
-              onOpenMemory = { showMemory = true }
+      val tab = Tab.entries[selectedTab]
+      // Each tab keeps its own scroll position while you visit the others.
+      stateHolder.SaveableStateProvider(tab.name) {
+        when (tab) {
+          Tab.Today -> {
+            val state by homeViewModel.uiState.collectAsStateWithLifecycle()
+            HomeScreen(state = state, onEvent = homeViewModel::onEvent)
+          }
+          Tab.Coach ->
+            if (showMemory) {
+              val memoryViewModel: MemoryViewModel = hiltViewModel()
+              val memories by memoryViewModel.memories.collectAsStateWithLifecycle()
+              MemoryScreen(
+                memories = memories,
+                onAdd = memoryViewModel::add,
+                onEdit = memoryViewModel::edit,
+                onDelete = memoryViewModel::deleteMany,
+                onBack = { showMemory = false },
+              )
+            } else {
+              ChatTab(
+                chatViewModel = chatViewModel,
+                profileViewModel = profileViewModel,
+                onOpenMemory = { showMemory = true },
+              )
+            }
+          Tab.History -> {
+            val state by historyViewModel.uiState.collectAsStateWithLifecycle()
+            HistoryScreen(
+              allMeals = state.allMeals,
+              summaries = state.summaries,
+              targetCalories = state.profile.targetDailyCalories,
+              maintenanceCalories = state.profile.tdeeMaintenanceCalories,
+              onDeleteMeals = historyViewModel::deleteMeals,
             )
           }
-        Tab.Analytics -> {
-          val state by historyViewModel.uiState.collectAsStateWithLifecycle()
-          AnalyticsScreen(
-            weeklySummaries = state.summaries,
-            allMeals = state.allMeals,
-            targetCalories = state.profile.targetDailyCalories,
-            maintenanceCalories = state.profile.tdeeMaintenanceCalories
-          )
-        }
-        Tab.Logs -> {
-          val state by historyViewModel.uiState.collectAsStateWithLifecycle()
-          LogHistoryScreen(
-            allMeals = state.allMeals,
-            summaries = state.summaries,
-            onDeleteMeal = { id ->
-              state.allMeals.find { it.id == id }?.let(historyViewModel::deleteMeal)
-            }
-          )
-        }
-        Tab.Profile -> {
-          val profile by profileViewModel.profile.collectAsStateWithLifecycle()
-          val weights by profileViewModel.weightHistory.collectAsStateWithLifecycle()
-          ProfileScreen(
-            userProfile = profile,
-            weightHistory = weights,
-            onSaveProfile = profileViewModel::save,
-            onSetupWithDietitian = {
-              showMemory = false
-              selectedTab = Tab.Dietitian.ordinal
-              chatViewModel.startProfileSetup()
-            },
-            onExportJson = profileViewModel::exportJson,
-            onExportCsv = profileViewModel::exportCsv
-          )
+          Tab.Profile -> {
+            val profile by profileViewModel.profile.collectAsStateWithLifecycle()
+            val weights by profileViewModel.weightHistory.collectAsStateWithLifecycle()
+            ProfileScreen(
+              userProfile = profile,
+              weightHistory = weights,
+              onSaveProfile = profileViewModel::save,
+              onSetupWithDietitian = {
+                showMemory = false
+                selectedTab = Tab.Coach.ordinal
+                chatViewModel.startProfileSetup()
+              },
+              onExportJson = profileViewModel::exportJson,
+              onExportCsv = profileViewModel::exportCsv,
+            )
+          }
         }
       }
     }
@@ -168,22 +182,32 @@ fun AppRoot() {
 
 @Composable
 private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
-  NavigationBar(containerColor = SurfaceDark, contentColor = PrimaryBlue) {
-    Tab.entries.forEach { tab ->
-      NavigationBarItem(
-        selected = selected == tab.ordinal,
-        onClick = { onSelect(tab.ordinal) },
-        icon = { Icon(tab.icon, contentDescription = tab.label) },
-        label = { Text(tab.label) },
-        colors =
-          NavigationBarItemDefaults.colors(
-            selectedIconColor = Color.White,
-            selectedTextColor = Color.White,
-            indicatorColor = PrimaryBlue,
-            unselectedIconColor = TextSecondary,
-            unselectedTextColor = TextSecondary
-          )
-      )
+  val haptics = rememberHaptics()
+  Column {
+    HorizontalDivider(thickness = 0.5.dp, color = Separator)
+    NavigationBar(containerColor = SurfaceDark, contentColor = PrimaryBlue, tonalElevation = 0.dp) {
+      Tab.entries.forEach { tab ->
+        val isSelected = selected == tab.ordinal
+        NavigationBarItem(
+          selected = isSelected,
+          onClick = {
+            if (!isSelected) haptics.tick()
+            onSelect(tab.ordinal)
+          },
+          icon = {
+            Icon(if (isSelected) tab.icon else tab.iconOutlined, contentDescription = tab.label)
+          },
+          label = { Text(tab.label, fontSize = 11.sp) },
+          colors =
+            NavigationBarItemDefaults.colors(
+              selectedIconColor = PrimaryBlue,
+              selectedTextColor = PrimaryBlue,
+              indicatorColor = Color.Transparent,
+              unselectedIconColor = TextTertiary,
+              unselectedTextColor = TextTertiary,
+            ),
+        )
+      }
     }
   }
 }
@@ -192,7 +216,7 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
 private fun ChatTab(
   chatViewModel: DietitianChatViewModel,
   profileViewModel: ProfileViewModel,
-  onOpenMemory: () -> Unit
+  onOpenMemory: () -> Unit,
 ) {
   val context = LocalContext.current
   val profile by profileViewModel.profile.collectAsStateWithLifecycle()
@@ -245,7 +269,7 @@ private fun ChatTab(
     onApplyProposal = chatViewModel::applyProposal,
     onStartSetup = chatViewModel::startProfileSetup,
     onOpenMemory = onOpenMemory,
-    onNewChat = chatViewModel::newChat
+    onNewChat = chatViewModel::newChat,
   )
 }
 
@@ -259,7 +283,7 @@ private fun RequestNotificationPermission() {
       val granted =
         androidx.core.content.ContextCompat.checkSelfPermission(
           context,
-          Manifest.permission.POST_NOTIFICATIONS
+          Manifest.permission.POST_NOTIFICATIONS,
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
       if (!granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
@@ -270,23 +294,37 @@ private fun RequestNotificationPermission() {
 private fun CollectEffects(
   effects: Flow<UiEffect>,
   snackbarHostState: SnackbarHostState,
-  onUndo: (com.calorietracker.app.domain.model.Meal) -> Unit,
-  onMessage: (text: String, long: Boolean) -> Unit
+  onUndo: (List<Meal>) -> Unit,
+  onMessage: (text: String, long: Boolean) -> Unit,
 ) {
+  val scope = rememberCoroutineScope()
   LaunchedEffect(effects) {
     effects.collect { effect ->
       when (effect) {
         is UiEffect.Message -> onMessage(effect.text, effect.long)
-        is UiEffect.MealDeleted -> {
-          val result =
-            snackbarHostState.showSnackbar(
-              message = "Deleted: ${effect.meal.foodName}",
-              actionLabel = "UNDO",
-              duration = SnackbarDuration.Short
-            )
-          if (result == SnackbarResult.ActionPerformed) onUndo(effect.meal)
-        }
+        is UiEffect.MealDeleted ->
+          scope.offerUndo(snackbarHostState, "Deleted ${effect.meal.foodName}") {
+            onUndo(listOf(effect.meal))
+          }
+        is UiEffect.MealsDeleted ->
+          scope.offerUndo(snackbarHostState, "Deleted ${effect.meals.size} meals") {
+            onUndo(effect.meals)
+          }
       }
     }
+  }
+}
+
+/** Shows a snackbar with Undo, replacing any that is still on screen. */
+private fun kotlinx.coroutines.CoroutineScope.offerUndo(
+  host: SnackbarHostState,
+  message: String,
+  onUndo: () -> Unit,
+) {
+  host.currentSnackbarData?.dismiss()
+  launch {
+    val result =
+      host.showSnackbar(message = message, actionLabel = "Undo", duration = SnackbarDuration.Short)
+    if (result == SnackbarResult.ActionPerformed) onUndo()
   }
 }
