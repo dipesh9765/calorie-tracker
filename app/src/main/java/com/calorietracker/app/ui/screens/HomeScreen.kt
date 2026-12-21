@@ -85,7 +85,11 @@ import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
+fun HomeScreen(
+  state: HomeUiState,
+  onEvent: (HomeUiEvent) -> Unit,
+  onSetupProfile: () -> Unit = {},
+) {
   val profile = state.profile
   val meals = state.todayMeals
   val macroTargets =
@@ -158,6 +162,10 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
         ),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+      if (!profile.profileConfigured) {
+        item { SetupCard(hasKey = profile.activeApiKey.isNotBlank(), onClick = onSetupProfile) }
+      }
+
       item { HeroCard(state = state, today = today) }
 
       item {
@@ -242,6 +250,47 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit) {
           onDelete = { meal -> onEvent(HomeUiEvent.DeleteMeal(meal)) },
         )
       }
+    }
+  }
+}
+
+/** Shown until the dietitian has interviewed the user and set their daily targets. */
+@Composable
+private fun SetupCard(hasKey: Boolean, onClick: () -> Unit) {
+  val haptics = rememberHaptics()
+  InsetCard {
+    Row(
+      modifier =
+        Modifier.fillMaxWidth()
+          .clickable {
+            haptics.tick()
+            onClick()
+          }
+          .padding(16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Box(
+        modifier = Modifier.size(40.dp).background(PrimaryBlue, RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(Icons.Default.Lightbulb, contentDescription = null, tint = Color.White)
+      }
+      Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+        Text(
+          "Set up your profile",
+          style = MaterialTheme.typography.bodyLarge,
+          fontWeight = FontWeight.SemiBold,
+          color = TextPrimary,
+        )
+        Text(
+          if (hasKey)
+            "Your dietitian asks a few questions, then works out your BMI and daily targets."
+          else "Add your AI key in Profile first, then your dietitian can work out your targets.",
+          style = MaterialTheme.typography.bodyMedium,
+          color = TextSecondary,
+        )
+      }
+      Text("Start", color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
     }
   }
 }

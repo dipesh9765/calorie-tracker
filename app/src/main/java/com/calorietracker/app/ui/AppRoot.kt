@@ -145,7 +145,19 @@ fun AppRoot() {
             when (tab) {
               Tab.Today -> {
                 val state by homeViewModel.uiState.collectAsStateWithLifecycle()
-                HomeScreen(state = state, onEvent = homeViewModel::onEvent)
+                HomeScreen(
+                  state = state,
+                  onEvent = homeViewModel::onEvent,
+                  onSetupProfile = {
+                    if (state.profile.activeApiKey.isBlank()) {
+                      selectedTab = Tab.Profile.ordinal
+                    } else {
+                      showMemory = false
+                      selectedTab = Tab.Coach.ordinal
+                      chatViewModel.startProfileSetup()
+                    }
+                  },
+                )
               }
               Tab.Coach ->
                 if (showMemory) {
