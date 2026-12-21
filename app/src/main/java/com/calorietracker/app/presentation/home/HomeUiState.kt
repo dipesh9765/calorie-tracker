@@ -12,7 +12,7 @@ data class HomeUiState(
   val totals: NutritionTotals = NutritionTotals(),
   val dailyLog: DailyLog = DailyLog(dateIso = ""),
   val coachAdvice: String = "",
-  val isLoadingAi: Boolean = false
+  val isLoadingAi: Boolean = false,
 )
 
 /** User actions on the Today screen. */
@@ -20,6 +20,8 @@ sealed interface HomeUiEvent {
   data class SubmitMealInput(val mealText: String) : HomeUiEvent
 
   data class DeleteMeal(val meal: Meal) : HomeUiEvent
+
+  data class DeleteMeals(val meals: List<Meal>) : HomeUiEvent
 
   data class UndoDelete(val meal: Meal) : HomeUiEvent
 

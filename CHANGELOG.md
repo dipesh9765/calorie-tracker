@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- New look that matches the money tracker: indigo palette in light and dark, a floating glass tab bar with a sliding highlight, collapsing large titles, an indigo summary card with calories left, solid colour icon tiles instead of emoji, sentence-case labels, and haptic feedback on taps and selections. Selecting meals swaps the tab bar for a glass Delete bar.
+- Four tabs instead of five: Today, Coach, History (Meals and Trends behind a segmented control) and Profile. Each tab keeps its scroll position, and Back returns to Today.
+- Trends now show a real 7-day or 30-day chart (the old Monthly tab showed the same data), tap a bar for that day, plus days logged, days on target and average protein.
+- Day details and delete confirmations are bottom sheets instead of pop-up dialogs.
+
+### Added
+- Multi-select: tap Select (or long-press a row) on Today, History and Memory, then Select All / Select Day, and delete in one go. Swipe a meal left to delete it; every delete offers Undo.
+- Voice input: a microphone button next to the meal box and the chat box turns speech into text using the system recogniser.
+
 ## 1.1.0
 
 ### Added

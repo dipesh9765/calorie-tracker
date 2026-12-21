@@ -45,7 +45,7 @@ fun ProfileDetailsCard(
   profile: UserProfile,
   weightHistory: List<WeightEntity>,
   onSave: (UserProfile) -> Unit,
-  onSetupWithDietitian: () -> Unit
+  onSetupWithDietitian: () -> Unit,
 ) {
   var name by remember(profile) { mutableStateOf(profile.name) }
   var dob by remember(profile) { mutableStateOf(profile.dateOfBirth) }
@@ -105,29 +105,29 @@ fun ProfileDetailsCard(
           Text("OK")
         }
       },
-      dismissButton = { TextButton(onClick = { showDobPicker = false }) { Text("Cancel") } }
+      dismissButton = { TextButton(onClick = { showDobPicker = false }) { Text("Cancel") } },
     ) {
       DatePicker(state = pickerState)
     }
   }
 
   Card(
-    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+    colors = CardDefaults.cardColors(containerColor = SurfaceDark),
     shape = RoundedCornerShape(16.dp),
-    modifier = Modifier.fillMaxWidth()
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryBlue)
         Spacer(Modifier.width(8.dp))
         Column {
-          Text("About you", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+          Text("About you", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
           Text(
             if (profile.profileConfigured)
               "Edit any detail. The dietitian can also update these in chat."
             else "Let your dietitian fill this in from a short chat, or enter it yourself.",
             color = TextSecondary,
-            fontSize = 12.sp
+            fontSize = 12.sp,
           )
         }
       }
@@ -138,18 +138,18 @@ fun ProfileDetailsCard(
         label = { Text("Name") },
         placeholder = { Text("What should your dietitian call you?") },
         modifier = Modifier.fillMaxWidth(),
-        singleLine = true
+        singleLine = true,
       )
 
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
           onClick = { showDobPicker = true },
-          modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+          modifier = Modifier.weight(1f).heightIn(min = 56.dp),
         ) {
           Text(
             if (dob.isBlank()) "Date of birth" else "Born $dob",
-            color = if (ageV == null) AccentOrange else Color.White,
-            fontSize = 13.sp
+            color = if (ageV == null) AccentOrange else TextPrimary,
+            fontSize = 13.sp,
           )
         }
         NumberField("Height (cm)", height, { height = it }, heightV == null, Modifier.weight(1f))
@@ -158,7 +158,7 @@ fun ProfileDetailsCard(
         Text(
           "Age $ageV" + if (dob.isBlank()) ". Pick your date of birth for an exact age." else "",
           color = TextSecondary,
-          fontSize = 12.sp
+          fontSize = 12.sp,
         )
       }
       ChipRow {
@@ -166,7 +166,7 @@ fun ProfileDetailsCard(
           FilterChip(
             selected = gender.equals(g, true),
             onClick = { gender = g },
-            label = { Text(g) }
+            label = { Text(g) },
           )
         }
       }
@@ -178,7 +178,7 @@ fun ProfileDetailsCard(
           targetWeight,
           { targetWeight = it },
           targetV == null,
-          Modifier.weight(1f)
+          Modifier.weight(1f),
         )
       }
 
@@ -203,7 +203,7 @@ fun ProfileDetailsCard(
           FilterChip(
             selected = activity == a,
             onClick = { activity = a },
-            label = { Text(a.label) }
+            label = { Text(a.label) },
           )
         }
       }
@@ -216,7 +216,7 @@ fun ProfileDetailsCard(
         label = { Text("Usual cuisine") },
         placeholder = { Text("e.g. North Indian, South Indian, Mediterranean") },
         modifier = Modifier.fillMaxWidth(),
-        singleLine = true
+        singleLine = true,
       )
       ChipRow {
         DIET_TYPES.forEach { d ->
@@ -224,14 +224,14 @@ fun ProfileDetailsCard(
         }
       }
 
-      HorizontalDivider(color = SurfaceDark)
+      HorizontalDivider(color = Separator)
 
       if (keepAiTargets) {
         Text(
           "Targets from your dietitian",
-          color = Color.White,
+          color = TextPrimary,
           fontWeight = FontWeight.Bold,
-          fontSize = 15.sp
+          fontSize = 15.sp,
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
           Stat("Calories", "${profile.targetDailyCalories}", "kcal", AccentEmerald)
@@ -242,13 +242,13 @@ fun ProfileDetailsCard(
         Text(
           "Carbs ${macros.carbsGrams.toInt()} g · Fat ${macros.fatGrams.toInt()} g",
           color = TextSecondary,
-          fontSize = 12.sp
+          fontSize = 12.sp,
         )
         Text(
           "Worked out from your answers in chat. Your other details can change and these stay " +
             "the same until you redo the interview.",
           color = TextSecondary,
-          fontSize = 12.sp
+          fontSize = 12.sp,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           OutlinedButton(onClick = onSetupWithDietitian) { Text("Redo with dietitian") }
@@ -258,25 +258,25 @@ fun ProfileDetailsCard(
         if (plan != null) {
           Text(
             "Your daily targets",
-            color = Color.White,
+            color = TextPrimary,
             fontWeight = FontWeight.Bold,
-            fontSize = 15.sp
+            fontSize = 15.sp,
           )
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Stat(
               "Calories",
               "${if (manual && manualCal != null) manualCal else plan.targetCalories}",
               "kcal",
-              AccentEmerald
+              AccentEmerald,
             )
             Stat(
               "Protein",
               "${if (manual && manualPro != null) manualPro.toInt() else plan.proteinGrams.toInt()}",
               "g",
-              PrimaryBlue
+              PrimaryBlue,
             )
             Stat("Water", "${plan.waterLiters}", "L", AccentPurple)
           }
@@ -284,14 +284,14 @@ fun ProfileDetailsCard(
             "BMR ${plan.bmr} kcal · Maintenance ${plan.tdee} kcal" +
               (plan.weeksToGoal?.let { " · about $it weeks to goal" } ?: ""),
             color = TextSecondary,
-            fontSize = 12.sp
+            fontSize = 12.sp,
           )
           plan.warnings.forEach { Text("• $it", color = AccentOrange, fontSize = 12.sp) }
         } else {
           Text(
             "Enter valid age, height and weights to see your targets.",
             color = AccentOrange,
-            fontSize = 13.sp
+            fontSize = 13.sp,
           )
         }
 
@@ -308,7 +308,7 @@ fun ProfileDetailsCard(
               { manualCalories = it },
               manualCal == null,
               Modifier.weight(1f),
-              KeyboardType.Number
+              KeyboardType.Number,
             )
             NumberField(
               "Protein (g)",
@@ -316,7 +316,7 @@ fun ProfileDetailsCard(
               { manualProtein = it },
               manualPro == null,
               Modifier.weight(1f),
-              KeyboardType.Number
+              KeyboardType.Number,
             )
           }
         }
@@ -362,33 +362,33 @@ fun ProfileDetailsCard(
                   manual -> TargetsSource.MANUAL
                   else -> TargetsSource.FORMULA
                 }.name,
-              profileConfigured = true
+              profileConfigured = true,
             )
           )
         },
         enabled = canSave,
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
       ) {
         Text("Save & apply new targets", color = Color.White, fontWeight = FontWeight.Bold)
       }
 
       if (weightHistory.isNotEmpty()) {
-        HorizontalDivider(color = SurfaceDark)
-        Text("Weight history", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        HorizontalDivider(color = Separator)
+        Text("Weight history", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         weightHistory.take(6).forEachIndexed { i, w ->
           val prev = weightHistory.getOrNull(i + 1)
           val delta = prev?.let { w.weightKg - it.weightKg }
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Text(w.dateIso, color = TextSecondary, fontSize = 13.sp)
             Text(
               "${"%.1f".format(w.weightKg)} kg" +
                 (delta?.let { " (${if (it > 0) "+" else ""}${"%.1f".format(it)})" } ?: ""),
-              color = Color.White,
-              fontSize = 13.sp
+              color = TextPrimary,
+              fontSize = 13.sp,
             )
           }
         }
@@ -409,7 +409,7 @@ private fun ChipRow(content: @Composable RowScope.() -> Unit) {
   Row(
     modifier = Modifier.horizontalScroll(rememberScrollState()),
     horizontalArrangement = Arrangement.spacedBy(6.dp),
-    content = content
+    content = content,
   )
 }
 
@@ -420,7 +420,7 @@ private fun NumberField(
   onChange: (String) -> Unit,
   isError: Boolean,
   modifier: Modifier,
-  keyboard: KeyboardType = KeyboardType.Decimal
+  keyboard: KeyboardType = KeyboardType.Decimal,
 ) {
   OutlinedTextField(
     value = value,
@@ -429,7 +429,7 @@ private fun NumberField(
     isError = isError,
     modifier = modifier,
     singleLine = true,
-    keyboardOptions = KeyboardOptions(keyboardType = keyboard)
+    keyboardOptions = KeyboardOptions(keyboardType = keyboard),
   )
 }
 

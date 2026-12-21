@@ -38,7 +38,7 @@ class HistoryViewModelTest {
     HistoryViewModel(
       mealRepository = meals,
       getSummaries = GetDailyNutritionSummaryUseCase(meals, FakeDailyLogRepository()),
-      profileRepository = profile
+      profileRepository = profile,
     )
 
   @Test
@@ -83,6 +83,50 @@ class HistoryViewModelTest {
   }
 }
 
+class HistoryBatchDeleteTest {
+  @get:Rule val mainDispatcher = MainDispatcherRule()
+
+  @Test
+  fun `deleting several meals removes them all and offers one undo`() = runTest {
+    val a = meal("Poha", TODAY, 300, id = "a")
+    val b = meal("Dal", TODAY, 200, id = "b")
+    val c = meal("Rice", YESTERDAY, 400, id = "c")
+    val meals = FakeMealRepository(listOf(a, b, c))
+    val vm =
+      HistoryViewModel(
+        mealRepository = meals,
+        getSummaries = GetDailyNutritionSummaryUseCase(meals, FakeDailyLogRepository()),
+        profileRepository = FakeUserProfileRepository(UserProfile()),
+      )
+
+    vm.effects.test {
+      vm.deleteMeals(listOf(a, b))
+      assertEquals(UiEffect.MealsDeleted(listOf(a, b)), awaitItem())
+      cancelAndIgnoreRemainingEvents()
+    }
+    assertEquals(listOf("c"), meals.meals.value.map { it.id })
+  }
+
+  @Test
+  fun `deleting one meal through the batch call keeps the single-meal effect`() = runTest {
+    val a = meal("Poha", TODAY, 300, id = "a")
+    val meals = FakeMealRepository(listOf(a))
+    val vm =
+      HistoryViewModel(
+        mealRepository = meals,
+        getSummaries = GetDailyNutritionSummaryUseCase(meals, FakeDailyLogRepository()),
+        profileRepository = FakeUserProfileRepository(UserProfile()),
+      )
+
+    vm.effects.test {
+      vm.deleteMeals(listOf(a))
+      assertEquals(UiEffect.MealDeleted(a), awaitItem())
+      cancelAndIgnoreRemainingEvents()
+    }
+    assertTrue(meals.meals.value.isEmpty())
+  }
+}
+
 class ProfileViewModelTest {
   @get:Rule val mainDispatcher = MainDispatcherRule()
 
@@ -96,7 +140,7 @@ class ProfileViewModelTest {
       profileRepository = profile,
       mealRepository = meals,
       exporter = exporter,
-      weights = WeightRepository(weightDao)
+      weights = WeightRepository(weightDao),
     )
 
   @Test

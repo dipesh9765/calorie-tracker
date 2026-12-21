@@ -3,6 +3,7 @@ package com.calorietracker.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import com.calorietracker.app.notification.NotificationHelper
 import com.calorietracker.app.notification.NotificationScheduler
 import com.calorietracker.app.ui.AppRoot
@@ -13,6 +14,7 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     NotificationHelper.createNotificationChannel(this)
     NotificationScheduler.schedulePeriodicCoachNotifications(this)

@@ -8,4 +8,7 @@ sealed interface UiEffect {
 
   /** A meal was deleted; the UI offers an undo that calls back into the ViewModel. */
   data class MealDeleted(val meal: Meal) : UiEffect
+
+  /** Several meals were deleted in one go; one undo restores them all. */
+  data class MealsDeleted(val meals: List<Meal>) : UiEffect
 }

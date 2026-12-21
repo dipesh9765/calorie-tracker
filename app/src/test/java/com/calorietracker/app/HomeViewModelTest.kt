@@ -40,7 +40,7 @@ class HomeViewModelTest {
       dailyLogRepository = logs,
       memoryRepository = MemoryRepository(FakeMemoryDao()),
       profileRepository = profile,
-      clock = FIXED_CLOCK
+      clock = FIXED_CLOCK,
     )
 
   @Test
@@ -124,6 +124,22 @@ class HomeViewModelTest {
 
     vm.onEvent(HomeUiEvent.UndoDelete(poha))
     assertEquals(listOf("p1"), meals.meals.value.map { it.id })
+  }
+
+  @Test
+  fun `deleting several meals offers one undo for all of them`() = runTest {
+    val poha = meal("Poha", TODAY, 300, id = "p1")
+    val dal = meal("Dal", TODAY, 250, id = "d1")
+    meals.insertMeal(poha)
+    meals.insertMeal(dal)
+    val vm = viewModel()
+
+    vm.effects.test {
+      vm.onEvent(HomeUiEvent.DeleteMeals(listOf(poha, dal)))
+      assertEquals(UiEffect.MealsDeleted(listOf(poha, dal)), awaitItem())
+      cancelAndIgnoreRemainingEvents()
+    }
+    assertTrue(meals.meals.value.isEmpty())
   }
 
   @Test
