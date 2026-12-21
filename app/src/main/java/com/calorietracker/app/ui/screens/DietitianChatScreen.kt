@@ -40,6 +40,8 @@ import com.calorietracker.app.domain.model.ProfileProposal
 import com.calorietracker.app.domain.usecase.ProposalReview
 import com.calorietracker.app.presentation.ChatMessageUi
 import com.calorietracker.app.presentation.MealCardState
+import com.calorietracker.app.ui.components.GlassScaffold
+import com.calorietracker.app.ui.components.LocalBarInset
 import com.calorietracker.app.ui.components.appendSpoken
 import com.calorietracker.app.ui.components.rememberVoiceInput
 import com.calorietracker.app.ui.theme.*
@@ -47,6 +49,7 @@ import com.calorietracker.app.ui.theme.*
 private val QUICK_ACTIONS =
   listOf("How am I doing today?", "What should I eat next?", "Review my week", "I weighed in today")
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun DietitianChatScreen(
   messages: List<ChatMessageUi>,
@@ -73,197 +76,221 @@ fun DietitianChatScreen(
     if (last > 0) listState.animateScrollToItem(last - 1)
   }
 
-  Column(modifier = Modifier.fillMaxSize().imePadding()) {
-    Row(
+  val imeVisible = WindowInsets.isImeVisible
+  GlassScaffold(
+    topBar = {
+      TopAppBar(
+        title = {
+          Text(
+            "Coach",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+          )
+        },
+        actions = {
+          IconButton(onClick = onStartSetup, enabled = !isLoading) {
+            Icon(
+              Icons.Default.Person,
+              contentDescription = "Set up my profile with the dietitian",
+              tint = PrimaryBlue,
+            )
+          }
+          IconButton(onClick = onOpenMemory) {
+            Icon(Icons.Default.Psychology, contentDescription = "Memory", tint = PrimaryBlue)
+          }
+          IconButton(onClick = onNewChat, enabled = !isLoading && messages.isNotEmpty()) {
+            Icon(Icons.Default.Refresh, contentDescription = "New chat", tint = TextSecondary)
+          }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+      )
+    }
+  ) { padding ->
+    Column(
       modifier =
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxSize()
+          .imePadding()
+          .padding(bottom = if (imeVisible) 0.dp else LocalBarInset.current)
     ) {
-      Column(modifier = Modifier.weight(1f)) {
-        Text("Coach", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 34.sp)
-        Text("Ask, log meals, send photos", color = TextSecondary, fontSize = 13.sp)
+      LazyColumn(
+        state = listState,
+        modifier = Modifier.weight(1f).fillMaxWidth(),
+        contentPadding =
+          PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = padding.calculateTopPadding() + 8.dp,
+            bottom = 16.dp,
+          ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        if (setupHint != null) {
+          item {
+            Card(
+              colors = CardDefaults.cardColors(containerColor = AccentOrange.copy(alpha = 0.15f)),
+              modifier = Modifier.fillMaxWidth().clickable(onClick = onSetupClick),
+            ) {
+              Text(
+                setupHint,
+                color = AccentOrange,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(12.dp),
+              )
+            }
+          }
+        }
+        if (messages.isEmpty()) {
+          item { EmptyState(userName = userName) }
+        }
+        items(messages, key = { it.id }) { msg ->
+          MessageBubble(
+            msg = msg,
+            onSaveMeal = { onSaveMeal(msg.id) },
+            onApplyProposal = { onApplyProposal(msg.id) },
+          )
+        }
+        if (isLoading) {
+          item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = PrimaryBlue,
+              )
+              Spacer(Modifier.width(8.dp))
+              Text("Dietitian is thinking", color = TextSecondary, fontSize = 13.sp)
+            }
+          }
+        }
       }
-      IconButton(onClick = onStartSetup, enabled = !isLoading) {
-        Icon(
-          Icons.Default.Person,
-          contentDescription = "Set up my profile with the dietitian",
-          tint = AccentEmerald,
-        )
-      }
-      IconButton(onClick = onOpenMemory) {
-        Icon(Icons.Default.Psychology, contentDescription = "Memory", tint = AccentPurple)
-      }
-      IconButton(onClick = onNewChat, enabled = !isLoading && messages.isNotEmpty()) {
-        Icon(Icons.Default.Refresh, contentDescription = "New chat", tint = TextSecondary)
-      }
-    }
 
-    LazyColumn(
-      state = listState,
-      modifier = Modifier.weight(1f).fillMaxWidth(),
-      contentPadding = PaddingValues(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      if (setupHint != null) {
-        item {
-          Card(
-            colors = CardDefaults.cardColors(containerColor = AccentOrange.copy(alpha = 0.15f)),
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onSetupClick),
+      pendingImage?.let { img ->
+        Box(modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)) {
+          DecodedImage(img, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)))
+          IconButton(
+            onClick = onClearImage,
+            modifier =
+              Modifier.align(Alignment.TopEnd)
+                .size(22.dp)
+                .background(Color.Black.copy(alpha = 0.6f), CircleShape),
           ) {
-            Text(
-              setupHint,
-              color = AccentOrange,
-              fontSize = 13.sp,
-              modifier = Modifier.padding(12.dp),
+            Icon(
+              Icons.Default.Close,
+              contentDescription = "Remove photo",
+              tint = Color.White,
+              modifier = Modifier.size(14.dp),
             )
           }
         }
       }
-      if (messages.isEmpty()) {
-        item { EmptyState(userName = userName) }
-      }
-      items(messages, key = { it.id }) { msg ->
-        MessageBubble(
-          msg = msg,
-          onSaveMeal = { onSaveMeal(msg.id) },
-          onApplyProposal = { onApplyProposal(msg.id) },
-        )
-      }
-      if (isLoading) {
-        item {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(
-              modifier = Modifier.size(18.dp),
-              strokeWidth = 2.dp,
-              color = PrimaryBlue,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text("Dietitian is thinking…", color = TextSecondary, fontSize = 13.sp)
-          }
-        }
-      }
-    }
 
-    pendingImage?.let { img ->
-      Box(modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)) {
-        DecodedImage(img, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)))
-        IconButton(
-          onClick = onClearImage,
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        QUICK_ACTIONS.forEach { action ->
+          AssistChip(
+            onClick = { onSend(action) },
+            enabled = !isLoading,
+            label = { Text(action, fontSize = 13.sp) },
+            shape = RoundedCornerShape(50),
+            border = null,
+            colors =
+              AssistChipDefaults.assistChipColors(
+                containerColor = SurfaceDark,
+                labelColor = PrimaryBlue,
+              ),
+          )
+        }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.Bottom,
+      ) {
+        var attachMenuOpen by remember { mutableStateOf(false) }
+        Box {
+          IconButton(onClick = { attachMenuOpen = true }, enabled = !isLoading) {
+            Icon(
+              Icons.Default.AddPhotoAlternate,
+              contentDescription = "Attach photo",
+              tint = PrimaryBlue,
+            )
+          }
+          DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
+            DropdownMenuItem(
+              text = { Text("Take a photo") },
+              leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
+              onClick = {
+                attachMenuOpen = false
+                onTakePhoto()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Choose from gallery") },
+              leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+              onClick = {
+                attachMenuOpen = false
+                onPickFromGallery()
+              },
+            )
+          }
+        }
+        val speak =
+          rememberVoiceInput(prompt = "Say it to your dietitian") { spoken ->
+            input = appendSpoken(input, spoken)
+          }
+        Row(
           modifier =
-            Modifier.align(Alignment.TopEnd)
-              .size(22.dp)
-              .background(Color.Black.copy(alpha = 0.6f), CircleShape),
+            Modifier.weight(1f)
+              .clip(CircleShape)
+              .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          TextField(
+            value = input,
+            onValueChange = { input = it },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text("Describe a meal or answer…", color = TextTertiary) },
+            maxLines = 4,
+            colors =
+              TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                disabledContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+              ),
+          )
+          IconButton(onClick = speak, enabled = !isLoading) {
+            Icon(Icons.Default.Mic, contentDescription = "Speak", tint = PrimaryBlue)
+          }
+        }
+        val canSend = !isLoading && (input.isNotBlank() || pendingImage != null)
+        IconButton(
+          onClick = {
+            onSend(input)
+            input = ""
+          },
+          enabled = canSend,
+          modifier =
+            Modifier.padding(start = 6.dp, bottom = 4.dp)
+              .size(40.dp)
+              .background(
+                if (canSend) PrimaryBlue else MaterialTheme.colorScheme.surfaceContainerHighest,
+                CircleShape,
+              ),
         ) {
           Icon(
-            Icons.Default.Close,
-            contentDescription = "Remove photo",
-            tint = Color.White,
-            modifier = Modifier.size(14.dp),
+            Icons.Default.ArrowUpward,
+            contentDescription = "Send",
+            tint = if (canSend) Color.White else TextTertiary,
           )
         }
-      }
-    }
-
-    Row(
-      modifier =
-        Modifier.fillMaxWidth()
-          .horizontalScroll(rememberScrollState())
-          .padding(horizontal = 12.dp, vertical = 4.dp),
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-      QUICK_ACTIONS.forEach { action ->
-        AssistChip(
-          onClick = { onSend(action) },
-          enabled = !isLoading,
-          label = { Text(action, fontSize = 13.sp) },
-          shape = RoundedCornerShape(50),
-          border = null,
-          colors =
-            AssistChipDefaults.assistChipColors(
-              containerColor = SurfaceDark,
-              labelColor = PrimaryBlue,
-            ),
-        )
-      }
-    }
-
-    Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-      verticalAlignment = Alignment.Bottom,
-    ) {
-      var attachMenuOpen by remember { mutableStateOf(false) }
-      Box {
-        IconButton(onClick = { attachMenuOpen = true }, enabled = !isLoading) {
-          Icon(
-            Icons.Default.AddPhotoAlternate,
-            contentDescription = "Attach photo",
-            tint = PrimaryBlue,
-          )
-        }
-        DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
-          DropdownMenuItem(
-            text = { Text("Take a photo") },
-            leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
-            onClick = {
-              attachMenuOpen = false
-              onTakePhoto()
-            },
-          )
-          DropdownMenuItem(
-            text = { Text("Choose from gallery") },
-            leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
-            onClick = {
-              attachMenuOpen = false
-              onPickFromGallery()
-            },
-          )
-        }
-      }
-      val speak =
-        rememberVoiceInput(prompt = "Say it to your dietitian") { spoken ->
-          input = appendSpoken(input, spoken)
-        }
-      Row(
-        modifier = Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(SurfaceDark),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        TextField(
-          value = input,
-          onValueChange = { input = it },
-          modifier = Modifier.weight(1f),
-          placeholder = { Text("Describe a meal or answer…", color = TextTertiary) },
-          maxLines = 4,
-          colors =
-            TextFieldDefaults.colors(
-              focusedContainerColor = Color.Transparent,
-              unfocusedContainerColor = Color.Transparent,
-              disabledContainerColor = Color.Transparent,
-              focusedIndicatorColor = Color.Transparent,
-              unfocusedIndicatorColor = Color.Transparent,
-              disabledIndicatorColor = Color.Transparent,
-            ),
-        )
-        IconButton(onClick = speak, enabled = !isLoading) {
-          Icon(Icons.Default.Mic, contentDescription = "Speak", tint = PrimaryBlue)
-        }
-      }
-      val canSend = !isLoading && (input.isNotBlank() || pendingImage != null)
-      IconButton(
-        onClick = {
-          onSend(input)
-          input = ""
-        },
-        enabled = canSend,
-        modifier =
-          Modifier.padding(start = 6.dp, bottom = 4.dp)
-            .size(40.dp)
-            .background(if (canSend) PrimaryBlue else SurfaceCard, CircleShape),
-      ) {
-        Icon(
-          Icons.Default.ArrowUpward,
-          contentDescription = "Send",
-          tint = if (canSend) Color.White else TextTertiary,
-        )
       }
     }
   }
@@ -275,7 +302,7 @@ private fun EmptyState(userName: String) {
     modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Text("Hi $userName 👋", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Text("Hi $userName", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(6.dp))
     Text(
       "Tell me what you ate or snap a photo of your plate. I'll ask if something's unclear, and I remember your supplements and habits. Try one of the shortcuts below.",

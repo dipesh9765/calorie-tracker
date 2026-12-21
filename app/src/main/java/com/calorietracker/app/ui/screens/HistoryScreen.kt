@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,25 +22,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.domain.model.DailyNutritionSummary
 import com.calorietracker.app.domain.model.Meal
+import com.calorietracker.app.ui.components.BarAction
 import com.calorietracker.app.ui.components.ConfirmDeleteSheet
 import com.calorietracker.app.ui.components.DayDetailsSheet
 import com.calorietracker.app.ui.components.EmptyState
+import com.calorietracker.app.ui.components.GlassScaffold
 import com.calorietracker.app.ui.components.Haptics
-import com.calorietracker.app.ui.components.HeaderAction
 import com.calorietracker.app.ui.components.InsetCard
-import com.calorietracker.app.ui.components.LargeTitle
+import com.calorietracker.app.ui.components.ListBar
+import com.calorietracker.app.ui.components.LocalBarInset
+import com.calorietracker.app.ui.components.PublishSelectionBar
 import com.calorietracker.app.ui.components.SectionLabel
 import com.calorietracker.app.ui.components.SegmentedControl
+import com.calorietracker.app.ui.components.SelectionHeader
 import com.calorietracker.app.ui.components.SelectionState
-import com.calorietracker.app.ui.components.SelectionToolbar
 import com.calorietracker.app.ui.components.groupShape
 import com.calorietracker.app.ui.components.mealItems
 import com.calorietracker.app.ui.components.rememberHaptics
@@ -48,6 +55,7 @@ private val RANGES = listOf("7 days", "30 days")
 private val RANGE_DAYS = listOf(7, 30)
 
 /** Meal log and trends in one place, switched with a segmented control. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
   allMeals: List<Meal>,
@@ -104,31 +112,48 @@ fun HistoryScreen(
     )
   }
 
-  Box(modifier = Modifier.fillMaxSize()) {
+  val selecting = selection.active && mode == MODE_LOG
+  PublishSelectionBar(
+    count = if (selecting) selection.selected.size else null,
+    onDelete = { pendingDelete = orderedMeals.filter { it.id in selection.selected } },
+  )
+  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  GlassScaffold(
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    topBar = {
+      ListBar(
+        title = "History",
+        scrollBehavior = scrollBehavior,
+        selection =
+          if (selecting) {
+            SelectionHeader(
+              count = selection.selected.size,
+              total = orderedMeals.size,
+              onCancel = { selection.exit() },
+              onToggleAll = {
+                haptics.tick()
+                if (selection.selected.size == orderedMeals.size) selection.clearSelection()
+                else selection.selectAll(orderedMeals.map { it.id })
+              },
+            )
+          } else null,
+        actions = {
+          if (mode == MODE_LOG && allMeals.isNotEmpty()) BarAction("Select") { selection.enter() }
+        },
+      )
+    },
+  ) { padding ->
     LazyColumn(
       modifier = Modifier.fillMaxSize(),
       contentPadding =
         PaddingValues(
           start = 16.dp,
           end = 16.dp,
-          top = 8.dp,
-          bottom = if (selection.active) 110.dp else 24.dp,
+          top = padding.calculateTopPadding() + 4.dp,
+          bottom = LocalBarInset.current + 24.dp,
         ),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      item {
-        LargeTitle(title = "History") {
-          if (mode == MODE_LOG && allMeals.isNotEmpty()) {
-            HeaderAction(
-              text = if (selection.active) "Done" else "Select",
-              onClick = {
-                haptics.tick()
-                if (selection.active) selection.exit() else selection.enter()
-              },
-            )
-          }
-        }
-      }
       item {
         SegmentedControl(
           options = listOf("Meals", "Trends"),
@@ -181,22 +206,6 @@ fun HistoryScreen(
         }
       }
     }
-
-    SelectionToolbar(
-      visible = selection.active && mode == MODE_LOG,
-      selectedCount = selection.selected.size,
-      totalCount = orderedMeals.size,
-      onSelectAll = {
-        haptics.tick()
-        selection.selectAll(orderedMeals.map { it.id })
-      },
-      onDeselectAll = {
-        haptics.tick()
-        selection.clearSelection()
-      },
-      onDelete = { pendingDelete = orderedMeals.filter { it.id in selection.selected } },
-      modifier = Modifier.align(Alignment.BottomCenter),
-    )
   }
 }
 
@@ -213,7 +222,7 @@ private fun LazyListScope.logItems(
     item {
       InsetCard {
         EmptyState(
-          emoji = "📖",
+          icon = Icons.Default.Restaurant,
           title = "No meals yet",
           message = "Everything you log on the Today tab shows up here.",
         )
@@ -226,7 +235,7 @@ private fun LazyListScope.logItems(
       val allSelected = meals.all { it.id in selection.selected }
       val kcal = meals.sumOf { it.calories }
       SectionLabel(
-        text = "${formatDay(dateIso)} · $kcal kcal",
+        text = "${formatDay(dateIso)}, $kcal kcal",
         modifier = Modifier.padding(top = 8.dp),
       ) {
         if (selection.active) {

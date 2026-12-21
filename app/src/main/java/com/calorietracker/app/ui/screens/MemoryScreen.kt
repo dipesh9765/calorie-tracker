@@ -16,25 +16,30 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calorietracker.app.data.local.MemoryCategory
 import com.calorietracker.app.data.local.MemoryEntity
+import com.calorietracker.app.ui.components.BackBar
+import com.calorietracker.app.ui.components.BarAction
 import com.calorietracker.app.ui.components.ConfirmDeleteSheet
 import com.calorietracker.app.ui.components.EmptyState
-import com.calorietracker.app.ui.components.HeaderAction
+import com.calorietracker.app.ui.components.GlassScaffold
 import com.calorietracker.app.ui.components.InsetCard
-import com.calorietracker.app.ui.components.LargeTitle
+import com.calorietracker.app.ui.components.ListBar
+import com.calorietracker.app.ui.components.LocalBarInset
+import com.calorietracker.app.ui.components.PublishSelectionBar
 import com.calorietracker.app.ui.components.SelectionCircle
-import com.calorietracker.app.ui.components.SelectionToolbar
+import com.calorietracker.app.ui.components.SelectionHeader
 import com.calorietracker.app.ui.components.SwipeToDeleteRow
 import com.calorietracker.app.ui.components.groupShape
 import com.calorietracker.app.ui.components.rememberHaptics
@@ -42,6 +47,7 @@ import com.calorietracker.app.ui.components.rememberSelectionState
 import com.calorietracker.app.ui.theme.*
 
 /** Lets the user see, add, edit and delete everything the dietitian remembers about them. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemoryScreen(
   memories: List<MemoryEntity>,
@@ -58,47 +64,57 @@ fun MemoryScreen(
 
   BackHandler { if (selection.active) selection.exit() else onBack() }
 
-  Box(modifier = Modifier.fillMaxSize()) {
+  PublishSelectionBar(
+    count = if (selection.active) selection.selected.size else null,
+    onDelete = { pendingDelete = memories.filter { it.id in selection.selected } },
+  )
+  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  GlassScaffold(
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    topBar = {
+      if (selection.active) {
+        ListBar(
+          title = "Memory",
+          scrollBehavior = scrollBehavior,
+          selection =
+            SelectionHeader(
+              count = selection.selected.size,
+              total = memories.size,
+              onCancel = { selection.exit() },
+              onToggleAll = {
+                haptics.tick()
+                if (selection.selected.size == memories.size) selection.clearSelection()
+                else selection.selectAll(memories.map { it.id })
+              },
+            ),
+        )
+      } else {
+        BackBar(title = "Memory", onBack = onBack) {
+          if (memories.isNotEmpty()) BarAction("Select") { selection.enter() }
+          IconButton(onClick = { showNew = true }) {
+            Icon(Icons.Default.Add, contentDescription = "Add memory", tint = PrimaryBlue)
+          }
+        }
+      }
+    },
+  ) { padding ->
     LazyColumn(
       modifier = Modifier.fillMaxSize(),
       contentPadding =
         PaddingValues(
           start = 16.dp,
           end = 16.dp,
-          top = 4.dp,
-          bottom = if (selection.active) 110.dp else 24.dp,
+          top = padding.calculateTopPadding() + 4.dp,
+          bottom = LocalBarInset.current + 24.dp,
         ),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       item {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          IconButton(onClick = onBack) {
-            Icon(
-              Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = "Back",
-              tint = PrimaryBlue,
-            )
-          }
-          Spacer(Modifier.weight(1f))
-          if (memories.isNotEmpty()) {
-            HeaderAction(
-              text = if (selection.active) "Done" else "Select",
-              onClick = {
-                haptics.tick()
-                if (selection.active) selection.exit() else selection.enter()
-              },
-            )
-          }
-          IconButton(onClick = { showNew = true }) {
-            Icon(Icons.Default.Add, contentDescription = "Add memory", tint = PrimaryBlue)
-          }
-        }
-        LargeTitle(title = "Memory")
         Text(
           "Your dietitian uses this in every reply. Swipe a row to forget it.",
           color = TextSecondary,
-          fontSize = 14.sp,
-          modifier = Modifier.padding(top = 2.dp, start = 2.dp),
+          style = MaterialTheme.typography.bodyMedium,
+          modifier = Modifier.padding(start = 4.dp),
         )
       }
 
@@ -106,7 +122,7 @@ fun MemoryScreen(
         item {
           InsetCard {
             EmptyState(
-              emoji = "🧠",
+              icon = Icons.Default.Psychology,
               title = "Nothing remembered yet",
               message =
                 "Add your protein powder and scoop size, supplements, allergies or habits, or just mention them in chat.",
@@ -144,22 +160,6 @@ fun MemoryScreen(
         }
       }
     }
-
-    SelectionToolbar(
-      visible = selection.active,
-      selectedCount = selection.selected.size,
-      totalCount = memories.size,
-      onSelectAll = {
-        haptics.tick()
-        selection.selectAll(memories.map { it.id })
-      },
-      onDeselectAll = {
-        haptics.tick()
-        selection.clearSelection()
-      },
-      onDelete = { pendingDelete = memories.filter { it.id in selection.selected } },
-      modifier = Modifier.align(Alignment.BottomCenter),
-    )
   }
 
   if (showNew) {
@@ -233,10 +233,10 @@ private fun MemoryRow(
       }
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          memory.category.uppercase(),
+          memory.category,
           color = AccentPurple,
-          fontSize = 11.sp,
-          fontWeight = FontWeight.Bold,
+          style = MaterialTheme.typography.labelMedium,
+          fontWeight = FontWeight.SemiBold,
         )
         Text(memory.content, color = TextPrimary, fontSize = 16.sp)
       }

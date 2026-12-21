@@ -1,16 +1,9 @@
 package com.calorietracker.app.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,34 +15,45 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -127,42 +132,89 @@ class SelectionState<K> {
 
 @Composable fun <K> rememberSelectionState(): SelectionState<K> = remember { SelectionState() }
 
-/** iOS "large title": big bold title, optional small caps line above, actions on the right. */
+/** What the title bar shows while rows are being picked. */
+class SelectionHeader(
+  val count: Int,
+  val total: Int,
+  val onCancel: () -> Unit,
+  val onToggleAll: () -> Unit,
+)
+
+/**
+ * The large title of a tab: it collapses as the list scrolls. While selecting it shows the count,
+ * Cancel and Select all in place of the usual [actions].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LargeTitle(
+fun ListBar(
   title: String,
-  modifier: Modifier = Modifier,
-  eyebrow: String? = null,
-  trailing: @Composable RowScope.() -> Unit = {},
+  scrollBehavior: TopAppBarScrollBehavior,
+  selection: SelectionHeader? = null,
+  actions: @Composable RowScope.() -> Unit = {},
 ) {
-  Row(
-    modifier = modifier.fillMaxWidth().padding(top = 8.dp),
-    verticalAlignment = Alignment.Bottom,
-  ) {
-    Column(modifier = Modifier.weight(1f)) {
-      if (eyebrow != null) {
-        Text(
-          eyebrow.uppercase(),
-          color = TextSecondary,
-          fontSize = 13.sp,
-          fontWeight = FontWeight.SemiBold,
+  MediumTopAppBar(
+    title = {
+      Text(
+        when {
+          selection == null -> title
+          selection.count == 0 -> "Select items"
+          else -> "${selection.count} selected"
+        },
+        fontWeight = FontWeight.Bold,
+      )
+    },
+    navigationIcon = {
+      if (selection != null) TextButton(onClick = selection.onCancel) { Text("Cancel") }
+    },
+    actions = {
+      if (selection != null) {
+        TextButton(onClick = selection.onToggleAll) {
+          Text(if (selection.count == selection.total) "Deselect all" else "Select all")
+        }
+      } else {
+        actions()
+      }
+    },
+    colors =
+      TopAppBarDefaults.topAppBarColors(
+        containerColor = Color.Transparent,
+        scrolledContainerColor = BackgroundDark,
+      ),
+    scrollBehavior = scrollBehavior,
+  )
+}
+
+/** The bar of a pushed screen: a back chevron and the screen's name. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BackBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+  TopAppBar(
+    title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+    navigationIcon = {
+      IconButton(onClick = onBack) {
+        Icon(
+          Icons.AutoMirrored.Filled.ArrowBackIos,
+          contentDescription = "Back",
+          tint = PrimaryBlue,
         )
       }
-      Text(title, color = TextPrimary, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-    }
-    trailing()
-  }
+    },
+    actions = actions,
+    colors =
+      TopAppBarDefaults.topAppBarColors(
+        containerColor = Color.Transparent,
+        scrolledContainerColor = BackgroundDark,
+      ),
+  )
 }
 
-/** Plain blue text action in a header ("Select", "Done"). */
+/** Plain text action in a bar ("Select"). */
 @Composable
-fun HeaderAction(text: String, onClick: () -> Unit, enabled: Boolean = true) {
-  TextButton(onClick = onClick, enabled = enabled) {
-    Text(text, fontSize = 17.sp, fontWeight = FontWeight.Medium)
-  }
+fun BarAction(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+  TextButton(onClick = onClick, enabled = enabled) { Text(text) }
 }
 
-/** Small caps label above a group of rows. */
+/** Name of a group of rows, in sentence case. */
 @Composable
 fun SectionLabel(
   text: String,
@@ -170,14 +222,13 @@ fun SectionLabel(
   trailing: @Composable RowScope.() -> Unit = {},
 ) {
   Row(
-    modifier = modifier.fillMaxWidth().padding(start = 4.dp),
+    modifier = modifier.fillMaxWidth().padding(start = 16.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(
-      text.uppercase(),
+      text,
       color = TextSecondary,
-      fontSize = 13.sp,
-      fontWeight = FontWeight.SemiBold,
+      style = MaterialTheme.typography.titleSmall,
       modifier = Modifier.weight(1f),
     )
     trailing()
@@ -185,7 +236,7 @@ fun SectionLabel(
 }
 
 /** Rounded corners only on the first and last row of a group, as in iOS inset lists. */
-fun groupShape(index: Int, count: Int, radius: Dp = 16.dp): Shape {
+fun groupShape(index: Int, count: Int, radius: Dp = 20.dp): Shape {
   val top = if (index == 0) radius else 0.dp
   val bottom = if (index == count - 1) radius else 0.dp
   return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
@@ -193,7 +244,7 @@ fun groupShape(index: Int, count: Int, radius: Dp = 16.dp): Shape {
 
 @Composable
 fun InsetCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-  Box(modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SurfaceDark)) {
+  Box(modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(SurfaceDark)) {
     content()
   }
 }
@@ -263,29 +314,15 @@ fun SegmentedControl(
   }
 }
 
-/** Round check that fills in when a row is selected. */
+/** Empty circle that becomes a filled check when a row is picked. */
 @Composable
 fun SelectionCircle(selected: Boolean, modifier: Modifier = Modifier) {
-  val fill by
-    animateColorAsState(if (selected) PrimaryBlue else Color.Transparent, label = "selection")
-  Box(
-    modifier =
-      modifier
-        .size(24.dp)
-        .clip(CircleShape)
-        .background(fill)
-        .then(if (selected) Modifier else Modifier.border(1.5.dp, TextTertiary, CircleShape)),
-    contentAlignment = Alignment.Center,
-  ) {
-    if (selected) {
-      Icon(
-        Icons.Default.Check,
-        contentDescription = "Selected",
-        tint = Color.White,
-        modifier = Modifier.size(15.dp),
-      )
-    }
-  }
+  Icon(
+    if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+    contentDescription = if (selected) "Selected" else "Not selected",
+    tint = if (selected) PrimaryBlue else TextTertiary,
+    modifier = modifier.size(24.dp),
+  )
 }
 
 /**
@@ -335,59 +372,43 @@ fun SwipeToDeleteRow(
   )
 }
 
-/** Floating bar shown while rows are selected: select all on the left, delete on the right. */
+/** What the bottom bar shows in place of the tabs while rows are picked. */
+class SelectionBar(val count: Int, val onDelete: () -> Unit)
+
+/** The screen on top publishes its selection here; the root swaps the tabs for a Delete bar. */
+val LocalSelectionBar = compositionLocalOf<MutableState<SelectionBar?>> { mutableStateOf(null) }
+
+/** Asks the root to show a Delete bar for [count] picked rows, or none when [count] is null. */
 @Composable
-fun SelectionToolbar(
-  visible: Boolean,
-  selectedCount: Int,
-  totalCount: Int,
-  onSelectAll: () -> Unit,
-  onDeselectAll: () -> Unit,
-  onDelete: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  AnimatedVisibility(
-    visible = visible,
-    modifier = modifier,
-    enter = slideInVertically { it } + fadeIn(),
-    exit = slideOutVertically { it } + fadeOut(),
+fun PublishSelectionBar(count: Int?, onDelete: () -> Unit) {
+  val holder = LocalSelectionBar.current
+  val latest = rememberUpdatedState(onDelete)
+  DisposableEffect(count) {
+    holder.value = count?.let { SelectionBar(it) { latest.value() } }
+    onDispose { holder.value = null }
+  }
+}
+
+/** The glass bar that stands in for the tabs while selecting. */
+@Composable
+fun DeleteBar(glass: Glass, bar: SelectionBar) {
+  Box(
+    Modifier.navigationBarsPadding()
+      .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+      .glass(glass, RoundedCornerShape(34.dp))
   ) {
-    Surface(
-      shape = RoundedCornerShape(22.dp),
-      color = SurfaceDark,
-      shadowElevation = 12.dp,
-      modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
+    TextButton(
+      onClick = bar.onDelete,
+      enabled = bar.count > 0,
+      colors = ButtonDefaults.textButtonColors(contentColor = DestructiveRed),
+      modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
     ) {
-      Row(
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        val allSelected = totalCount > 0 && selectedCount == totalCount
-        TextButton(onClick = if (allSelected) onDeselectAll else onSelectAll) {
-          Text(if (allSelected) "Deselect All" else "Select All", fontWeight = FontWeight.Medium)
-        }
-        Text(
-          text = if (selectedCount == 0) "Select items" else "$selectedCount selected",
-          color = TextSecondary,
-          fontSize = 14.sp,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onDelete, enabled = selectedCount > 0) {
-          Icon(
-            Icons.Default.Delete,
-            contentDescription = null,
-            tint = if (selectedCount > 0) DestructiveRed else TextTertiary,
-            modifier = Modifier.size(18.dp),
-          )
-          Spacer(Modifier.width(4.dp))
-          Text(
-            "Delete",
-            color = if (selectedCount > 0) DestructiveRed else TextTertiary,
-            fontWeight = FontWeight.SemiBold,
-          )
-        }
-      }
+      Icon(Icons.Default.Delete, contentDescription = null)
+      Spacer(Modifier.width(8.dp))
+      Text(
+        if (bar.count == 0) "Delete" else "Delete ${bar.count}",
+        style = MaterialTheme.typography.titleMedium,
+      )
     }
   }
 }
@@ -453,32 +474,26 @@ fun ConfirmDeleteSheet(
   }
 }
 
-/** Friendly placeholder for a list with nothing in it. */
+/** What an empty screen says: an icon, a title and a sentence. */
 @Composable
-fun EmptyState(emoji: String, title: String, message: String, modifier: Modifier = Modifier) {
+fun EmptyState(icon: ImageVector, title: String, message: String, modifier: Modifier = Modifier) {
   Column(
-    modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp),
+    modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 32.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    Box(
-      modifier = Modifier.size(72.dp).clip(CircleShape).background(PrimaryBlue.copy(alpha = 0.12f)),
-      contentAlignment = Alignment.Center,
-    ) {
-      Text(emoji, fontSize = 32.sp)
-    }
+    Icon(icon, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(48.dp))
     Text(
       title,
+      style = MaterialTheme.typography.titleLarge,
       color = TextPrimary,
-      fontSize = 20.sp,
-      fontWeight = FontWeight.SemiBold,
-      modifier = Modifier.padding(top = 16.dp),
+      textAlign = TextAlign.Center,
     )
     Text(
       message,
+      style = MaterialTheme.typography.bodyMedium,
       color = TextSecondary,
-      fontSize = 15.sp,
       textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 6.dp),
     )
   }
 }

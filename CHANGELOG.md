@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- New iOS-style look: light and dark themes that follow the system, large titles, grouped rounded lists, an activity ring for calories, thin macro bars, and haptic feedback on taps and selections.
+- New look that matches the money tracker: indigo palette in light and dark, a floating glass tab bar with a sliding highlight, collapsing large titles, an indigo summary card with calories left, solid colour icon tiles instead of emoji, sentence-case labels, and haptic feedback on taps and selections. Selecting meals swaps the tab bar for a glass Delete bar.
 - Four tabs instead of five: Today, Coach, History (Meals and Trends behind a segmented control) and Profile. Each tab keeps its scroll position, and Back returns to Today.
 - Trends now show a real 7-day or 30-day chart (the old Monthly tab showed the same data), tap a bar for that day, plus days logged, days on target and average protein.
 - Day details and delete confirmations are bottom sheets instead of pop-up dialogs.

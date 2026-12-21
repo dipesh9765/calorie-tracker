@@ -10,30 +10,23 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,11 +37,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,6 +50,14 @@ import com.calorietracker.app.presentation.home.HomeUiEvent
 import com.calorietracker.app.presentation.home.HomeViewModel
 import com.calorietracker.app.presentation.memory.MemoryViewModel
 import com.calorietracker.app.presentation.profile.ProfileViewModel
+import com.calorietracker.app.ui.components.DeleteBar
+import com.calorietracker.app.ui.components.LocalBarInset
+import com.calorietracker.app.ui.components.LocalSelectionBar
+import com.calorietracker.app.ui.components.SelectionBar
+import com.calorietracker.app.ui.components.TabBar
+import com.calorietracker.app.ui.components.TabItem
+import com.calorietracker.app.ui.components.glassSource
+import com.calorietracker.app.ui.components.rememberGlass
 import com.calorietracker.app.ui.components.rememberHaptics
 import com.calorietracker.app.ui.screens.DietitianChatScreen
 import com.calorietracker.app.ui.screens.HistoryScreen
@@ -67,20 +65,16 @@ import com.calorietracker.app.ui.screens.HomeScreen
 import com.calorietracker.app.ui.screens.MemoryScreen
 import com.calorietracker.app.ui.screens.ProfileScreen
 import com.calorietracker.app.ui.theme.BackgroundDark
-import com.calorietracker.app.ui.theme.PrimaryBlue
-import com.calorietracker.app.ui.theme.Separator
-import com.calorietracker.app.ui.theme.SurfaceDark
-import com.calorietracker.app.ui.theme.TextTertiary
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
-private enum class Tab(val label: String, val icon: ImageVector, val iconOutlined: ImageVector) {
-  Today("Today", Icons.Filled.Home, Icons.Outlined.Home),
-  Coach("Coach", Icons.Filled.ChatBubble, Icons.Outlined.ChatBubbleOutline),
-  History("History", Icons.Filled.Insights, Icons.Outlined.Insights),
-  Profile("Profile", Icons.Filled.Person, Icons.Outlined.Person)
+private enum class Tab(val label: String, val icon: ImageVector) {
+  Today("Today", Icons.Filled.Home),
+  Coach("Coach", Icons.Filled.ChatBubble),
+  History("History", Icons.Filled.Insights),
+  Profile("Profile", Icons.Filled.Person)
 }
 
 /** Top-level screen: bottom navigation, snackbar host and the one-shot effect plumbing. */
@@ -116,97 +110,90 @@ fun AppRoot() {
   }
 
   val stateHolder = rememberSaveableStateHolder()
-  Scaffold(
-    containerColor = BackgroundDark,
-    snackbarHost = { SnackbarHost(snackbarHostState) },
-    bottomBar = { BottomBar(selected = selectedTab, onSelect = { selectedTab = it }) },
-  ) { innerPadding ->
-    Box(modifier = Modifier.fillMaxSize().padding(innerPadding).background(BackgroundDark)) {
-      val tab = Tab.entries[selectedTab]
-      // Each tab keeps its own scroll position while you visit the others.
-      stateHolder.SaveableStateProvider(tab.name) {
-        when (tab) {
-          Tab.Today -> {
-            val state by homeViewModel.uiState.collectAsStateWithLifecycle()
-            HomeScreen(state = state, onEvent = homeViewModel::onEvent)
-          }
-          Tab.Coach ->
-            if (showMemory) {
-              val memoryViewModel: MemoryViewModel = hiltViewModel()
-              val memories by memoryViewModel.memories.collectAsStateWithLifecycle()
-              MemoryScreen(
-                memories = memories,
-                onAdd = memoryViewModel::add,
-                onEdit = memoryViewModel::edit,
-                onDelete = memoryViewModel::deleteMany,
-                onBack = { showMemory = false },
-              )
-            } else {
-              ChatTab(
-                chatViewModel = chatViewModel,
-                profileViewModel = profileViewModel,
-                onOpenMemory = { showMemory = true },
-              )
-            }
-          Tab.History -> {
-            val state by historyViewModel.uiState.collectAsStateWithLifecycle()
-            HistoryScreen(
-              allMeals = state.allMeals,
-              summaries = state.summaries,
-              targetCalories = state.profile.targetDailyCalories,
-              maintenanceCalories = state.profile.tdeeMaintenanceCalories,
-              onDeleteMeals = historyViewModel::deleteMeals,
-            )
-          }
-          Tab.Profile -> {
-            val profile by profileViewModel.profile.collectAsStateWithLifecycle()
-            val weights by profileViewModel.weightHistory.collectAsStateWithLifecycle()
-            ProfileScreen(
-              userProfile = profile,
-              weightHistory = weights,
-              onSaveProfile = profileViewModel::save,
-              onSetupWithDietitian = {
-                showMemory = false
-                selectedTab = Tab.Coach.ordinal
-                chatViewModel.startProfileSetup()
+  val glass = rememberGlass()
+  val haptics = rememberHaptics()
+  val selectionBar = remember { mutableStateOf<SelectionBar?>(null) }
+  val picked = selectionBar.value
+  val tabItems = remember { Tab.entries.map { TabItem(it.label, it.icon) } }
+  CompositionLocalProvider(LocalSelectionBar provides selectionBar) {
+    Scaffold(
+      containerColor = BackgroundDark,
+      contentWindowInsets = WindowInsets(0, 0, 0, 0),
+      snackbarHost = { SnackbarHost(snackbarHostState) },
+      bottomBar = {
+        when {
+          picked != null -> DeleteBar(glass, picked)
+          showMemory -> Unit
+          else ->
+            TabBar(
+              glass = glass,
+              items = tabItems,
+              selected = selectedTab,
+              onSelect = {
+                if (it != selectedTab) haptics.tick()
+                selectedTab = it
               },
-              onExportJson = profileViewModel::exportJson,
-              onExportCsv = profileViewModel::exportCsv,
             )
+        }
+      },
+    ) { innerPadding ->
+      CompositionLocalProvider(LocalBarInset provides innerPadding.calculateBottomPadding()) {
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass).background(BackgroundDark)) {
+          val tab = Tab.entries[selectedTab]
+          // Each tab keeps its own scroll position while you visit the others.
+          stateHolder.SaveableStateProvider(tab.name) {
+            when (tab) {
+              Tab.Today -> {
+                val state by homeViewModel.uiState.collectAsStateWithLifecycle()
+                HomeScreen(state = state, onEvent = homeViewModel::onEvent)
+              }
+              Tab.Coach ->
+                if (showMemory) {
+                  val memoryViewModel: MemoryViewModel = hiltViewModel()
+                  val memories by memoryViewModel.memories.collectAsStateWithLifecycle()
+                  MemoryScreen(
+                    memories = memories,
+                    onAdd = memoryViewModel::add,
+                    onEdit = memoryViewModel::edit,
+                    onDelete = memoryViewModel::deleteMany,
+                    onBack = { showMemory = false },
+                  )
+                } else {
+                  ChatTab(
+                    chatViewModel = chatViewModel,
+                    profileViewModel = profileViewModel,
+                    onOpenMemory = { showMemory = true },
+                  )
+                }
+              Tab.History -> {
+                val state by historyViewModel.uiState.collectAsStateWithLifecycle()
+                HistoryScreen(
+                  allMeals = state.allMeals,
+                  summaries = state.summaries,
+                  targetCalories = state.profile.targetDailyCalories,
+                  maintenanceCalories = state.profile.tdeeMaintenanceCalories,
+                  onDeleteMeals = historyViewModel::deleteMeals,
+                )
+              }
+              Tab.Profile -> {
+                val profile by profileViewModel.profile.collectAsStateWithLifecycle()
+                val weights by profileViewModel.weightHistory.collectAsStateWithLifecycle()
+                ProfileScreen(
+                  userProfile = profile,
+                  weightHistory = weights,
+                  onSaveProfile = profileViewModel::save,
+                  onSetupWithDietitian = {
+                    showMemory = false
+                    selectedTab = Tab.Coach.ordinal
+                    chatViewModel.startProfileSetup()
+                  },
+                  onExportJson = profileViewModel::exportJson,
+                  onExportCsv = profileViewModel::exportCsv,
+                )
+              }
+            }
           }
         }
-      }
-    }
-  }
-}
-
-@Composable
-private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
-  val haptics = rememberHaptics()
-  Column {
-    HorizontalDivider(thickness = 0.5.dp, color = Separator)
-    NavigationBar(containerColor = SurfaceDark, contentColor = PrimaryBlue, tonalElevation = 0.dp) {
-      Tab.entries.forEach { tab ->
-        val isSelected = selected == tab.ordinal
-        NavigationBarItem(
-          selected = isSelected,
-          onClick = {
-            if (!isSelected) haptics.tick()
-            onSelect(tab.ordinal)
-          },
-          icon = {
-            Icon(if (isSelected) tab.icon else tab.iconOutlined, contentDescription = tab.label)
-          },
-          label = { Text(tab.label, fontSize = 11.sp) },
-          colors =
-            NavigationBarItemDefaults.colors(
-              selectedIconColor = PrimaryBlue,
-              selectedTextColor = PrimaryBlue,
-              indicatorColor = Color.Transparent,
-              unselectedIconColor = TextTertiary,
-              unselectedTextColor = TextTertiary,
-            ),
-        )
       }
     }
   }

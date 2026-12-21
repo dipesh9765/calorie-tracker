@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -193,24 +192,13 @@ fun TrendChartCard(
         }
       }
 
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-      ) {
-        LegendDot(PrimaryBlue, "Within target")
-        LegendDot(AccentOrange, "Over")
-        LegendDot(AccentEmerald, "Target $targetCalories")
-      }
+      Text(
+        "Bars within your $targetCalories kcal target are blue, days over it are orange.",
+        color = TextSecondary,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = 14.dp),
+      )
     }
-  }
-}
-
-@Composable
-private fun LegendDot(color: Color, label: String) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-    Spacer(Modifier.width(6.dp))
-    Text(label, color = TextSecondary, fontSize = 12.sp)
   }
 }
 
@@ -254,7 +242,7 @@ fun DayBreakdownRow(summary: DailyNutritionSummary, showDivider: Boolean, onClic
           fontWeight = FontWeight.SemiBold,
         )
         Text(
-          "${summary.mealsCount} meals · ${summary.totalProtein.toInt()} g protein",
+          "${summary.mealsCount} meals, ${summary.totalProtein.toInt()} g protein",
           color = TextSecondary,
           fontSize = 13.sp,
         )

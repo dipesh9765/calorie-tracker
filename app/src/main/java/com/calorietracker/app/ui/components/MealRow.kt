@@ -20,36 +20,67 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DinnerDining
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.FreeBreakfast
+import androidx.compose.material.icons.filled.LunchDining
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.calorietracker.app.domain.model.Meal
-import com.calorietracker.app.ui.theme.AccentOrange
-import com.calorietracker.app.ui.theme.AccentPurple
 import com.calorietracker.app.ui.theme.PrimaryBlue
 import com.calorietracker.app.ui.theme.Separator
 import com.calorietracker.app.ui.theme.SurfaceDark
 import com.calorietracker.app.ui.theme.TextPrimary
 import com.calorietracker.app.ui.theme.TextSecondary
+import com.calorietracker.app.ui.theme.mealStyle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-private fun categoryEmoji(category: String): String =
+fun mealIcon(category: String): ImageVector =
   when (category.lowercase()) {
-    "breakfast" -> "🍳"
-    "lunch" -> "🥗"
-    "dinner" -> "🍽️"
-    "snack" -> "🍎"
-    "supplement" -> "💊"
-    else -> "🍴"
+    "breakfast" -> Icons.Default.FreeBreakfast
+    "lunch" -> Icons.Default.LunchDining
+    "dinner" -> Icons.Default.DinnerDining
+    "snack" -> Icons.Default.Fastfood
+    "supplement" -> Icons.Default.MedicalServices
+    else -> Icons.Default.Restaurant
   }
+
+/** The meal type's white glyph on its solid colour, as in the money tracker's category tiles. */
+@Composable
+fun MealIconTile(category: String, size: Dp = 40.dp) {
+  Box(
+    modifier =
+      Modifier.size(size).background(mealStyle(category).solid, RoundedCornerShape(size / 4)),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      imageVector = mealIcon(category),
+      contentDescription = null,
+      tint = Color.White,
+      modifier = Modifier.size(size * 0.55f),
+    )
+  }
+}
+
+private fun formatTime(timestamp: Long): String =
+  SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(timestamp))
 
 /** One meal inside a grouped list: swipe to delete, long-press to start selecting. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -86,64 +117,42 @@ fun MealRowContent(
           Spacer(Modifier.width(12.dp))
         }
       }
-      Box(
-        modifier =
-          Modifier.size(40.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(PrimaryBlue.copy(alpha = 0.12f)),
-        contentAlignment = Alignment.Center,
-      ) {
-        Text(categoryEmoji(meal.mealCategory), fontSize = 20.sp)
-      }
+      MealIconTile(meal.mealCategory)
       Spacer(Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f)) {
         Text(
           meal.foodName,
-          color = TextPrimary,
-          fontSize = 16.sp,
+          style = MaterialTheme.typography.bodyLarge,
           fontWeight = FontWeight.SemiBold,
+          color = TextPrimary,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          meal.portionDescription,
+          "${meal.mealCategory}, ${formatTime(meal.timestamp)}",
+          style = MaterialTheme.typography.bodyMedium,
           color = TextSecondary,
-          fontSize = 13.sp,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
-        Row(modifier = Modifier.padding(top = 2.dp)) {
-          Text(
-            "P ${meal.proteinGrams.toInt()}",
-            color = PrimaryBlue,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-          )
-          Spacer(Modifier.width(8.dp))
-          Text(
-            "C ${meal.carbsGrams.toInt()}",
-            color = AccentOrange,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-          )
-          Spacer(Modifier.width(8.dp))
-          Text(
-            "F ${meal.fatGrams.toInt()}",
-            color = AccentPurple,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-          )
-        }
+        Text(
+          "Protein ${meal.proteinGrams.toInt()} g, carbs ${meal.carbsGrams.toInt()} g, " +
+            "fat ${meal.fatGrams.toInt()} g",
+          style = MaterialTheme.typography.bodySmall,
+          color = TextSecondary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
       Spacer(Modifier.width(8.dp))
       Column(horizontalAlignment = Alignment.End) {
         Text(
           "${meal.calories}",
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Bold,
           color = TextPrimary,
-          fontSize = 17.sp,
-          fontWeight = FontWeight.SemiBold,
         )
-        Text("kcal", color = TextSecondary, fontSize = 12.sp)
+        Text("kcal", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
       }
     }
     if (showDivider) {
